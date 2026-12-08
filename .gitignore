@@ -1,0 +1,18 @@
+# 這個 repo 是公開的，而且整個根目錄都會部署到 GitHub Pages。
+# 下面這些只留在本機：不進版控、不部署。
+
+# 用真實資料預覽儀表板時匯出的 JSON（含個資）
+local-data/
+*.local.json
+
+# 正式系統的參考截圖（可能有個資）
+ref/
+
+# 本機 Python 工具（uv 建的虛擬環境、驗證腳本）
+.tool/
+
+# 作業系統與編輯器的暫存檔
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
