@@ -86,10 +86,8 @@
   /* 狀態列：資料時間、收案群組、資料來源。≥900px 疊在頁首右下角，不佔高度 */
   .status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; margin: 4px 0 8px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
   .status b { font-weight: 700; color: var(--ink); }
-  .source { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; max-width: 100%; }
   .pill { max-width: 100%; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pill-sample { background: #FFF4D6; color: #8A5A00; }
-  .pill-file { background: var(--primary-soft); color: var(--primary-ink); }
 
   .page { display: block; }
 
@@ -322,7 +320,6 @@
   .data-table + .sub-title { margin-top: 18px; }
 
   /* ---------- 說明 ---------- */
-  .notes-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .note-body { font-size: 13px; }
   .note-body p, .note-body ul { margin: 0 0 10px; }
   .note-body ul { padding-left: 20px; }
@@ -334,7 +331,6 @@
   .def-table { width: 100%; margin-bottom: 14px; border-collapse: collapse; color: var(--ink); }
   .def-table th, .def-table td { padding: 8px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
   .def-table tbody th { font-weight: 700; color: var(--ink-strong); white-space: nowrap; }
-  .file-status { min-height: 1.5em; margin-top: 8px; color: var(--ink-2); }
   .footer-line { margin: 4px 0 0; text-align: center; font-size: 12px; color: var(--ink-2); }
 
   /* ---------- 提示框 ---------- */
@@ -364,7 +360,7 @@
     .dashboard { width: calc(100% - 28px); }
   }
   @media (max-width: 1080px) {
-    .grid-2, .notes-grid { grid-template-columns: minmax(0, 1fr); }
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* 一頁一個畫面：夠大的螢幕（1920×1080 一定符合）整個儀表板剛好是視窗高度，頁面本身不捲；
@@ -468,11 +464,11 @@
       </div>
     </header>
 
-    <!-- 狀態列：資料時間、收案群組、資料來源（虛構資料／本機預覽，由 renderSource 填入） -->
+    <!-- 狀態列：資料時間（setData 填入）、收案群組（#155475 在平台上的名稱）、資料來源 -->
     <div class="status">
       <span>資料時間 <b id="as-of">—</b></span>
-      <span>收案共照群組 <b>#155475</b></span>
-      <span class="source" id="source"></span>
+      <span><b>2026收案群</b></span>
+      <span class="pill pill-sample">原型・虛構資料</span>
     </div>
   </div>
 
@@ -567,44 +563,27 @@
 
     <!-- 頁籤 4：資料說明 -->
     <section class="tab-panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
-      <div class="notes-grid">
-        <section class="card" aria-labelledby="h-defs">
-          <div class="card-head">
-            <div><h2 class="card-title" id="h-defs">資料定義與計算方式</h2></div>
-          </div>
-          <div class="note-body">
-            <table class="def-table">
-              <caption class="sr-only">六大異常標籤的判定條件</caption>
-              <thead><tr><th scope="col">面向</th><th scope="col">平台標籤名稱</th><th scope="col">上標籤的條件（2026 ICOPE 標籤補登規格）</th></tr></thead>
-              <tbody id="def-body"></tbody>
-            </table>
-            <ul>
-              <li><b>收案人數</b>：共照群組 #155475 的成員數（依篩選條件）。</li>
-              <li><b>有異常標籤</b>：身上有六大異常標籤任一項的個案。「2026多重用藥」「2026社會支持問題」等其他標籤不計入。</li>
-              <li>標籤是<b>複評確認後</b>的最終判定（視力、聽力沒有專項複評，依初評判定）。初評異常但複評還沒完成的個案不會有標籤，所以<b>沒有標籤不等於功能正常</b>，也可能尚未評估或正在等複評。</li>
-              <li><b>照護據點</b>：個案所屬的其他共照群組（不含 #155475 本身）。同時屬於多個據點的個案在各據點都計入，所以各據點人數加總可能大於收案人數；沒有其他群組的個案歸在「未加入其他群組」。</li>
-              <li>比例的分母是該範圍（全體、單一據點或篩選後）的收案人數。收案未滿 10 人的據點加註 †，比例容易受個別個案影響，僅供參考。</li>
-              <li><b>年齡</b>：以資料時間計算的足歲；性別、年齡取自個案資料。</li>
-            </ul>
-            <p class="muted">資料來源（正式版）：<code>patientgroup/usersvitalsign</code>（patientGroupId 155475）的成員清單，標籤讀成員的 <code>labels</code>（依名稱比對），照護據點讀成員的 <code>patientGroupList</code>。</p>
-          </div>
-        </section>
-
-        <section class="card" aria-labelledby="h-json">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="h-json">以本機 JSON 檔預覽</h2>
-              <p class="card-sub">檔案只在這個瀏覽器裡讀取，不會上傳。</p>
-            </div>
-          </div>
-          <div class="note-body">
-            <p>選一個 <code>patientgroup/usersvitalsign</code> 的回應存成的 JSON 檔：整份回應、多頁回應組成的陣列，或成員（<code>dataList</code>）陣列都可以。儀表板只讀 <code>caseGid</code>、<code>name</code>、<code>gender</code>、<code>birthday</code>、<code>labels</code>、<code>patientGroupList</code>，年齡以今天計算。重新整理頁面就會回到虛構資料。</p>
-            <p><b>含個資的檔案不要放進這個 repo</b>（repo 公開，整個根目錄都會部署）。</p>
-            <input type="file" id="json-file" accept=".json,application/json">
-            <p class="file-status" id="json-status" role="status"></p>
-          </div>
-        </section>
-      </div>
+      <section class="card" aria-labelledby="h-defs">
+        <div class="card-head">
+          <div><h2 class="card-title" id="h-defs">資料定義與計算方式</h2></div>
+        </div>
+        <div class="note-body">
+          <table class="def-table">
+            <caption class="sr-only">六大異常標籤的判定條件</caption>
+            <thead><tr><th scope="col">面向</th><th scope="col">平台標籤名稱</th><th scope="col">上標籤的條件（2026 ICOPE 標籤補登規格）</th></tr></thead>
+            <tbody id="def-body"></tbody>
+          </table>
+          <ul>
+            <li><b>收案人數</b>：共照群組 #155475 的成員數（依篩選條件）。</li>
+            <li><b>有異常標籤</b>：身上有六大異常標籤任一項的個案。「2026多重用藥」「2026社會支持問題」等其他標籤不計入。</li>
+            <li>標籤是<b>複評確認後</b>的最終判定（視力、聽力沒有專項複評，依初評判定）。初評異常但複評還沒完成的個案不會有標籤，所以<b>沒有標籤不等於功能正常</b>，也可能尚未評估或正在等複評。</li>
+            <li><b>照護據點</b>：個案所屬的其他共照群組（不含 #155475 本身）。同時屬於多個據點的個案在各據點都計入，所以各據點人數加總可能大於收案人數；沒有其他群組的個案歸在「未加入其他群組」。</li>
+            <li>比例的分母是該範圍（全體、單一據點或篩選後）的收案人數。收案未滿 10 人的據點加註 †，比例容易受個別個案影響，僅供參考。</li>
+            <li><b>年齡</b>：以資料時間計算的足歲；性別、年齡取自個案資料。</li>
+          </ul>
+          <p class="muted">資料來源（正式版）：<code>patientgroup/usersvitalsign</code>（patientGroupId 155475）的成員清單，標籤讀成員的 <code>labels</code>（依名稱比對），照護據點讀成員的 <code>patientGroupList</code>。</p>
+        </div>
+      </section>
       <p class="footer-line">原型展示用：畫面上的個案、姓名、照護據點與數字皆為虛構，與真實個案無關。</p>
     </section>
   </main>
@@ -620,7 +599,7 @@
    * 1. 設定：對應 mPHR 平台的實際值（改規則前先看 CLAUDE.md）
    * ================================================================= */
 
-  /** 收案共照群組：NKAG 的 ICOPE 收案群組 */
+  /** 收案共照群組：NKAG 的 ICOPE 收案群組（平台上的名稱是「2026收案群」，狀態列寫的是這個名稱） */
   const CASE_GROUP_ID = 155475;
 
   /** 個案的其他共照群組裡，不算照護據點的群組 id（例如行政或推播用的群組）。目前沒有。 */
@@ -818,14 +797,12 @@
   function normalize(rawMembers, asOf) {
     const seen = new Set();
     const members = [];
-    let inGroup = 0;
     for (const m of rawMembers) {
       if (!m || typeof m !== "object") continue;
       const gid = String(m.caseGid ?? "");
       if (gid && seen.has(gid)) continue;        // 多頁回應接起來時可能重複
       if (gid) seen.add(gid);
       const groups = Array.isArray(m.patientGroupList) ? m.patientGroupList : [];
-      if (groups.some((g) => Number(g && g.patientGroupId) === CASE_GROUP_ID)) inGroup++;
       const sites = [];
       for (const g of groups) {
         const id = Number(g && g.patientGroupId);
@@ -848,18 +825,7 @@
         tags,
       });
     }
-    return { members, inGroup };
-  }
-
-  /** JSON 檔 → 成員陣列：整份回應、多頁回應的陣列、dataList 陣列都收 */
-  function extractMembers(json) {
-    if (Array.isArray(json)) return json.flatMap(extractMembers);
-    if (json && typeof json === "object") {
-      if (Array.isArray(json.dataList)) return json.dataList;
-      if (json.data && typeof json.data === "object") return extractMembers(json.data);
-      if ("caseGid" in json || "patientGroupList" in json || "labels" in json) return [json];
-    }
-    return [];
+    return members;
   }
 
   /* =================================================================
@@ -868,7 +834,7 @@
   const freshState = () => ({ site: "all", gender: "all", age: "all", caseTag: "all", search: "", page: 1 });
   let state = freshState();
   const ui = { tab: "overview", siteSort: { key: "n", dir: -1 }, caseSort: { key: "count", dir: -1 }, view: { tags: "chart", combo: "chart" } };
-  let data = null;   // { source, fileName, asOf, members, inGroup, sites: Map(key → 名稱) }
+  let data = null;   // { asOf, members, sites: Map(key → 名稱) }
 
   function inBase(m) {
     if (state.gender !== "all" && m.gender !== state.gender) return false;
@@ -1113,20 +1079,6 @@
     if (focusKey) {
       const target = document.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
       if (target) target.focus({ preventScroll: true });
-    }
-  }
-
-  function renderSource() {
-    $("#as-of").textContent = showDate(data.asOf);
-    const box = $("#source");
-    box.textContent = "";
-    if (data.source === "mock") {
-      box.append(el("span", { class: "pill pill-sample", text: "原型・虛構資料" }));
-    } else {
-      box.append(
-        el("span", { class: "pill pill-file", title: data.fileName, text: `本機預覽：${data.fileName}` }),
-        el("button", { type: "button", class: "link-btn", text: "改回虛構資料", on: { click: () => setData(mockData()) } }),
-      );
     }
   }
 
@@ -1552,11 +1504,11 @@
   }
 
   /* =================================================================
-   * 8. 資料來源切換與事件
+   * 8. 資料載入與事件
    * ================================================================= */
   function mockData() {
     const asOf = parseDate(MOCK_AS_OF);
-    return { source: "mock", fileName: "", asOf, ...normalize(buildMockMembers(), asOf) };
+    return { asOf, members: normalize(buildMockMembers(), asOf) };
   }
 
   function setData(next) {
@@ -1565,9 +1517,8 @@
     for (const m of data.members) for (const s of m.sites) if (!data.sites.has(s.key)) data.sites.set(s.key, s.name);
     state = freshState();
     $("#case-search").value = "";
-    if (next.source === "mock") $("#json-status").textContent = "";   // 改回虛構資料時清掉「已載入…」
+    $("#as-of").textContent = showDate(data.asOf);
     buildSiteOptions();
-    renderSource();
     render();
   }
 
@@ -1614,28 +1565,6 @@
       });
       sync();
     }
-
-    $("#json-file").addEventListener("change", async (e) => {
-      const input = e.currentTarget;
-      const file = input.files && input.files[0];
-      const status = $("#json-status");
-      if (!file) return;
-      try {
-        const raw = extractMembers(JSON.parse(await file.text()));
-        if (!raw.length) throw new Error("檔案裡找不到成員清單（dataList）");
-        const asOf = new Date();
-        asOf.setHours(0, 0, 0, 0);
-        const result = normalize(raw, asOf);
-        setData({ source: "file", fileName: file.name, asOf, ...result });
-        const outside = result.members.length - result.inGroup;
-        status.textContent = `已載入 ${result.members.length} 位，各頁籤已改用這份資料計算。`
-          + (outside ? `其中 ${outside} 位的群組清單裡沒有 #${CASE_GROUP_ID}，請確認匯出的是這個共照群組。` : "");
-      } catch (err) {
-        status.textContent = `無法讀取：${err.message}`;
-      } finally {
-        input.value = "";
-      }
-    });
 
     let resizeTimer = 0;
     addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fitSegLabels, 120); });
