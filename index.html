@@ -35,7 +35,6 @@
     --primary-ink: #1570C2;  /* 主色的文字版：連結、選取中按鈕的字（白底 5.1:1；#218FEE 當字只有 3.4:1） */
     --primary-soft: #EEF7FF; /* 選取中的按鈕底色 */
     --brand-sub: #3262B3;    /* 頁首副標 */
-    --focus-row: #EEF7FF;    /* 已選據點那一列 */
     --radius: 8px;
     --shadow: 0 1px 4px rgba(0, 0, 0, .04);
 
@@ -242,8 +241,7 @@
   }
   .sites thead .col-site { z-index: 3; padding-left: 4px; background: var(--th-bg); }
   .sites thead .col-site .sort-btn { justify-content: flex-start; }
-  .site-btn { display: block; width: 100%; padding: 4px 0; border: 0; background: none; text-align: left; font-weight: 700; line-height: 1.35; color: var(--ink-strong); }
-  .site-btn:hover { color: var(--primary-ink); text-decoration: underline; }
+  .site-name { display: block; padding: 4px 0; font-weight: 700; line-height: 1.35; color: var(--ink-strong); }
   .site-total { display: block; padding: 4px 0; font-weight: 800; color: var(--ink-strong); }
   .small-n { margin-left: 3px; color: var(--ink-2); }
   .sites td.cell-n { padding: 0 10px; white-space: nowrap; }
@@ -260,9 +258,6 @@
   }
   .rate-btn:hover { box-shadow: inset 0 0 0 2px var(--ink-strong); }
   .sites tr.row-total > * { background: var(--fill-soft); border-bottom: 1px solid var(--th-line); }
-  .sites tr.is-focus > * { background: var(--focus-row); }
-  .sites tr.is-focus .col-site { box-shadow: inset 3px 0 0 var(--primary), inset -1px 0 0 var(--line-soft); }
-  .sites tr.is-focus .site-btn { color: var(--primary-ink); }
   .table-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
   .chart-note { margin-top: 14px; font-size: 12.5px; line-height: 1.6; }
 
@@ -542,7 +537,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title" id="h-sites">照護據點 × 六大異常</h2>
-            <p class="card-sub">照護據點＝收案個案所屬的其他共照群組。表格固定列出全部據點，已選的據點以底色標示；點據點名稱可篩選，點比例格可查看那些個案。</p>
+            <p class="card-sub">照護據點＝收案個案所屬的其他共照群組。表格列出全部據點，套用上方的性別、年齡層篩選；點比例格可查看那些個案。</p>
           </div>
           <div class="legend-row" id="sites-legend"></div>
         </div>
@@ -855,6 +850,8 @@
     if (key === NO_SITE) return m.sites.length === 0;
     return m.sites.some((s) => s.key === key);
   }
+  /** 照護據點篩選只在總覽：照護據點分析本來就列出全部據點，不用這個篩選（使用者指定）；資料說明整列篩選都不顯示 */
+  const usesSiteFilter = () => ui.tab === "overview";
   function siteName(key) {
     if (key === "all") return "全部據點";
     if (key === NO_SITE) return NO_SITE_LABEL;
@@ -1063,7 +1060,7 @@
     hideTip();
     const base = data.members.filter(inBase);    // 性別、年齡
     const scoped = base.filter((m) => inSite(m)); // ＋照護據點
-    renderFilters(scoped.length);
+    renderFilters(usesSiteFilter() ? scoped.length : base.length);
     renderKpis(scoped);
     renderTags(scoped);
     renderCombo(scoped);
@@ -1242,11 +1239,12 @@
     }
     for (const panel of document.querySelectorAll(".tab-panel")) panel.hidden = panel.id !== `panel-${key}`;
     $("#nav-select").value = key;
-    $("#filters").hidden = key === "notes";   // 資料說明不受篩選影響
+    $("#filters").hidden = key === "notes";                      // 資料說明不受篩選影響
+    $("#f-site").closest(".field").hidden = !usesSiteFilter();   // 照護據點篩選只在總覽
     if (location.hash.slice(1) !== key) {
       try { history.replaceState(null, "", key === "overview" ? location.pathname + location.search : `#${key}`); } catch { /* file:// 有些瀏覽器不給改 */ }
     }
-    requestAnimationFrame(fitSegLabels);      // 隱藏中的頁量不到寬度，切過來再排一次
+    render();   // 「符合 N 位」依這一頁有沒有據點篩選重算；隱藏中的頁量不到寬度，分段長條的字也要切過來再排
     scrollToTabs();
   }
   /** 頁面往下捲過頁籤時，切頁後捲回頁籤（大螢幕一頁一個畫面時不會發生） */
@@ -1322,17 +1320,11 @@
       bindTip(button, () => ({ value: `${count} 人／${row.n} 人`, title: `${row.name}｜${label}`, lines: [`比例 ${fmtPct(rate)}`], hint: "點選查看這些個案" }));
       return el("td", null, [button]);
     };
+    // 這一頁不用據點篩選：據點名稱只是文字，不標示總覽選的據點
     const rowEl = (row, kind) => {
-      const focused = kind !== "total" && state.site === row.key;
-      const tr = el("tr", { class: [kind === "total" ? "row-total" : "", focused ? "is-focus" : ""].filter(Boolean).join(" ") || null });
+      const tr = el("tr", { class: kind === "total" ? "row-total" : null });
       tr.append(el("th", { scope: "row", class: "col-site" }, [
-        kind === "total"
-          ? el("span", { class: "site-total", text: row.name })
-          : el("button", {
-            type: "button", class: "site-btn", "data-fk": `site:${row.key}`, "aria-pressed": String(focused),
-            title: focused ? "再點一次取消據點篩選" : "篩選這個據點",
-            on: { click: () => { state.site = focused ? "all" : row.key; render(); } },
-          }, [row.name]),
+        el("span", { class: kind === "total" ? "site-total" : "site-name", text: row.name }),
       ]));
       tr.append(el("td", { class: "cell-n num" }, [
         String(row.n),
@@ -1543,7 +1535,8 @@
     $("#f-site").addEventListener("change", onFilter("site"));
     $("#f-gender").addEventListener("change", onFilter("gender"));
     $("#f-age").addEventListener("change", onFilter("age"));
-    $("#f-reset").addEventListener("click", () => { state = freshState(); render(); });
+    // 重設只動這一頁看得到的篩選：在照護據點分析按，總覽選的據點留著
+    $("#f-reset").addEventListener("click", () => { state = usesSiteFilter() ? freshState() : { ...freshState(), site: state.site }; render(); });
 
     // 個案明細對話框：×、Esc（瀏覽器內建）、點對話框外面都會關。按下和放開都在外面才算，從表格裡拖曳選字出去不會關
     const dialog = $("#drill");
