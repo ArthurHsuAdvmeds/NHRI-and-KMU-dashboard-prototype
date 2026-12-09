@@ -36,7 +36,6 @@
     --primary-soft: #EEF7FF; /* 選取中的按鈕底色 */
     --brand-sub: #3262B3;    /* 頁首副標 */
     --focus-row: #EEF7FF;    /* 已選據點那一列 */
-    --focus-col: #F4F9FF;    /* 已選標籤那一欄 */
     --radius: 8px;
     --shadow: 0 1px 4px rgba(0, 0, 0, .04);
 
@@ -47,7 +46,6 @@
     --grid: #E7E7E7;         /* 格線 */
     --axis: #C2C2C2;         /* 基線 */
     --series: #218FEE;       /* 單一序列的長條（參考儀表板的長條色） */
-    --deemph: #C2C2C2;       /* 有選取時，其餘長條 */
     --ord-0: #E7E7E7;        /* 異常項數：無 */
     --ord-1: #84B9F3;        /* 1 項 */
     --ord-2: #257DE0;        /* 2 項 */
@@ -92,7 +90,7 @@
   .page { display: block; }
 
   /* ---------- 頁籤（同參考儀表板：等寬方框，選取中黑底白字） ---------- */
-  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0 6px; }
+  .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 6px; }
   .tab {
     display: flex; align-items: center; justify-content: center; height: 46px; padding: 6px 10px;
     border: 1px solid #4B4B4B; border-radius: 0; background: #FFFFFF; color: #242424;
@@ -124,9 +122,6 @@
     background: var(--surface); font-size: 15px; font-weight: 500; color: var(--btn-ink); white-space: nowrap;
   }
   .btn:hover { border-color: var(--primary); color: var(--primary-ink); }
-  .btn[disabled] { opacity: .45; cursor: default; border-color: var(--line-field); color: var(--btn-ink); }
-  .btn-sm { height: 28px; padding: 0 10px; font-size: 13px; }
-  .link-btn { padding: 0; border: 0; background: none; color: var(--primary-ink); text-decoration: underline; font-size: inherit; font-weight: 700; }
   .filters-count { margin: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
   .filters-count b { font-size: 15px; color: var(--ink-strong); }
 
@@ -150,13 +145,9 @@
   .card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
   .card-head > div:first-child { min-width: 0; flex: 1 1 260px; }
   .card-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--ink-strong); }
-  .card-title:focus { outline: none; }
   .card-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-2); }
-  .count-badge { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
   .sub-title { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink-strong); }
   .sub-gap { margin-top: 22px; }
-  .card-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--ink-2); }
-  .card-foot b { color: var(--ink-strong); }
   .empty { padding: 28px 12px; border-radius: 6px; background: var(--fill-soft); text-align: center; font-size: 13px; color: var(--ink-2); }
 
   /* 圖表／表格切換：參考儀表板「本月／本季／本年度」那種分開的按鈕 */
@@ -188,16 +179,13 @@
     position: absolute; top: 50%; transform: translate(6px, -50%);
     white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink);
   }
-  .hbar.has-selection .hbar-bar { background: var(--deemph); }
-  .hbar.has-selection .is-selected .hbar-bar { background: var(--series); }
-  .hbar .is-selected .hbar-label { font-weight: 700; }
   .hbar-axis { position: relative; height: 18px; margin: 2px var(--value-w) 0 var(--label-w); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .hbar-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 
   /* ---------- 分段長條（一個整體拆成幾段） ---------- */
   .segbar-tall { display: flex; gap: 2px; height: 28px; }
   .segbar-tall .seg {
-    flex: 1 1 0; min-width: 0; display: flex; align-items: center; padding: 0 8px; border-radius: 4px;
+    flex: 1 1 0; min-width: 0; display: flex; align-items: center; padding: 0 8px; border: 0; border-radius: 4px;
     font-size: 13px; font-weight: 700; white-space: nowrap;
   }
   .seg-dark { color: #191919; }
@@ -275,32 +263,43 @@
   .sites tr.is-focus > * { background: var(--focus-row); }
   .sites tr.is-focus .col-site { box-shadow: inset 3px 0 0 var(--primary), inset -1px 0 0 var(--line-soft); }
   .sites tr.is-focus .site-btn { color: var(--primary-ink); }
-  .sites .col-on { background: var(--focus-col); }
-  .sites thead th.col-on { background: #E3F0FD; box-shadow: inset 0 -2px 0 var(--primary); }
   .table-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
   .chart-note { margin-top: 14px; font-size: 12.5px; line-height: 1.6; }
 
-  /* ---------- 個案清單 ---------- */
-  .search {
-    width: 220px; max-width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--line-field); border-radius: 5px;
-    background: var(--surface); font-size: 14px; color: var(--ink);
+  /* ---------- 個案明細：點圖表下探的對話框（照參考儀表板的「個案明細」：1050px 寬、圓角 12px、半透明黑底） ---------- */
+  .drill {
+    width: 1050px; max-width: calc(100% - 38px); max-height: min(820px, calc(100% - 48px));
+    padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink-strong);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .26); overflow: hidden;
   }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .card > .chips { margin: 0 0 10px; }
-  .chip-btn {
-    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
-    border: 1px solid var(--line-field); border-radius: 5px; background: var(--surface); font-size: 13px; font-weight: 500; color: var(--btn-ink);
+  .drill[open] { display: flex; flex-direction: column; }   /* 只有打開時才排版，關著要維持 display: none */
+  .drill::backdrop { background: rgba(0, 0, 0, .38); }
+  .drill-head { display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 18px 14px; border-bottom: 1px solid var(--line-soft); }
+  .drill-head > div { min-width: 0; }
+  .drill-title { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; color: var(--ink-strong); }
+  .drill-sub { margin: 5px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+  .drill-close {
+    flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -5px -8px 0 0; padding: 0;
+    border: 0; border-radius: 6px; background: none; font-size: 26px; line-height: 1; color: #666666;
   }
-  .chip-btn:hover { border-color: var(--primary); color: var(--primary-ink); }
-  .chip-btn .count { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .chip-btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); font-weight: 700; color: var(--primary-ink); }
-  .chip-btn[aria-pressed="true"] .count { color: var(--primary-ink); }
-  .case-context b { font-weight: 700; color: var(--ink); }
+  .drill-close:hover { background: #F5F7F9; color: var(--ink-strong); }
+  .drill-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 18px; }
+  .drill-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .drill-chip { padding: 2px 9px; border-radius: 999px; background: var(--primary-soft); font-size: 12px; line-height: 18px; color: var(--ink-2); white-space: nowrap; }
+  .drill-chip b { font-weight: 700; color: var(--primary-ink); }
+  .drill-count { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .drill-count b { font-size: 15px; color: var(--ink-strong); }
+  .drill-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .drill .empty { margin: 4px 18px 18px; }
+
   .cases { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; color: var(--ink); }
-  .cases th { position: sticky; top: 0; z-index: 1; padding: 0; text-align: left; }   /* 表格在卡片裡捲動時，表頭固定 */
+  .cases th { position: sticky; top: 0; z-index: 1; padding: 0; text-align: left; }   /* 表格在對話框裡捲動時，表頭固定 */
   .cases th .sort-btn { justify-content: flex-start; min-height: 38px; padding: 6px 10px; }
   .cases th.plain { padding: 8px 10px; }
   .cases td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  .cases th:first-child .sort-btn, .cases td:first-child { padding-left: 18px; }   /* 跟對話框標題對齊 */
+  .cases th:last-child .sort-btn, .cases td:last-child { padding-right: 18px; }
+  .cases tbody tr:last-child > td { border-bottom: 0; }
   .cases tbody tr:hover > td { background: var(--fill-soft); }
   .cases .c-name { font-weight: 700; color: var(--ink-strong); white-space: nowrap; }
   .cases .c-count { width: 64px; text-align: right; }
@@ -309,8 +308,7 @@
     display: inline-block; margin: 1px 6px 1px 0; padding: 0 8px; border: 1px solid #CFE2F8; border-radius: 999px;
     background: #F3F8FE; font-size: 12px; line-height: 20px; color: var(--ink); white-space: nowrap;
   }
-  .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
-  .pager-btns { display: flex; align-items: center; gap: 8px; }
+  .tag-chip.is-hit { border-color: var(--primary); font-weight: 700; color: var(--ink-strong); }   /* 點進來的那個標籤 */
 
   /* ---------- 圖表的表格檢視 ---------- */
   .data-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
@@ -380,8 +378,8 @@
     /* 表格卡片照內容高度，放不下時才縮到視窗內、表格在卡片裡捲 */
     .card-fill { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
     .fill-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-    .fill-body > .table-scroll, .fill-body > .cases-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; }
-    .fill-body > .table-note, .fill-body > .pager { flex: none; }
+    .fill-body > .table-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; }
+    .fill-body > .table-note { flex: none; }
   }
 
   /* 手機、平板：頁籤改成置頂的「頁面」下拉選單（同參考儀表板） */
@@ -417,14 +415,20 @@
     .hbar { --label-w: 88px; --value-w: 96px; }
     .hbar.hbar-wide { --label-w: 100px; }
     .hbar-label { font-size: 13px; }
-    .search { width: 100%; }
 
-    /* 個案清單改成一位一張 */
+    /* 個案明細：對話框佔滿整個畫面（同參考儀表板），表格改成一位一張；開著時背後的頁面不跟著捲 */
+    html:has(.drill[open]) { overflow: hidden; }
+    .drill { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0; }
+    .drill-head { padding: 12px 8px 12px 14px; }
+    .drill-close { width: 40px; height: 40px; margin: -4px 0 0; }
+    .drill-bar { padding: 10px 14px; }
+    .drill .empty { margin: 4px 14px 14px; }
     .cases thead { display: none; }
     .cases, .cases tbody, .cases tr, .cases td { display: block; width: auto; }
-    .cases tr { padding: 10px 2px; border-bottom: 1px solid var(--line-soft); }
+    .cases tr { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+    .cases tbody tr:last-child { border-bottom: 0; }
     .cases tbody tr:hover > td { background: none; }
-    .cases td { padding: 1px 0; border: 0; }
+    .cases td, .cases td:first-child, .cases td:last-child { padding: 1px 0; border: 0; }
     .cases td.c-gender, .cases td.c-age { display: inline-block; margin-right: 14px; }
     .cases td.c-count { width: auto; text-align: left; }
     .cases td[data-label]::before { content: attr(data-label) "　"; font-size: 12px; color: var(--ink-2); }
@@ -472,11 +476,11 @@
     </div>
   </div>
 
-  <!-- 頁籤（同參考儀表板）：一頁一個 1920×1080 裝得下的畫面，多的內容用頁籤切。≤899px 改成下拉選單 -->
+  <!-- 頁籤（同參考儀表板）：一頁一個 1920×1080 裝得下的畫面，多的內容用頁籤切。≤899px 改成下拉選單。
+       個案不另開一頁：點圖表下探，在「個案明細」對話框裡列出（#drill） -->
   <nav class="tabs" role="tablist" aria-label="儀表板頁面">
     <button type="button" class="tab active" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">六大異常總覽</button>
     <button type="button" class="tab" role="tab" id="tab-sites" data-tab="sites" aria-controls="panel-sites" aria-selected="false" tabindex="-1">照護據點分析</button>
-    <button type="button" class="tab" role="tab" id="tab-cases" data-tab="cases" aria-controls="panel-cases" aria-selected="false" tabindex="-1">個案清單</button>
     <button type="button" class="tab" role="tab" id="tab-notes" data-tab="notes" aria-controls="panel-notes" aria-selected="false" tabindex="-1">資料說明</button>
   </nav>
   <div class="nav-select">
@@ -508,7 +512,7 @@
           <div class="card-head">
             <div>
               <h2 class="card-title" id="h-tags">六大異常標籤</h2>
-              <p class="card-sub">各標籤的人數與占收案比例。點長條可篩選「個案清單」。</p>
+              <p class="card-sub">各標籤的人數與占收案比例。點長條可查看那些個案。</p>
             </div>
             <div class="seg-toggle" role="group" aria-label="六大異常標籤的檢視方式" data-view="tags">
               <button type="button" data-mode="chart">圖表</button><button type="button" data-mode="table">表格</button>
@@ -521,7 +525,7 @@
           <div class="card-head">
             <div>
               <h2 class="card-title" id="h-combo">異常項數與常見組合</h2>
-              <p class="card-sub">每位個案有幾項異常標籤；有 2 項以上時，最常一起出現的是哪幾項。</p>
+              <p class="card-sub">每位個案有幾項異常標籤；有 2 項以上時，最常一起出現的是哪幾項。點色塊或長條可查看那些個案。</p>
             </div>
             <div class="seg-toggle" role="group" aria-label="異常項數與常見組合的檢視方式" data-view="combo">
               <button type="button" data-mode="chart">圖表</button><button type="button" data-mode="table">表格</button>
@@ -538,7 +542,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title" id="h-sites">照護據點 × 六大異常</h2>
-            <p class="card-sub">照護據點＝收案個案所屬的其他共照群組。表格固定列出全部據點，已選的據點以底色標示；點據點名稱可篩選，點比例格會在「個案清單」列出那些個案。</p>
+            <p class="card-sub">照護據點＝收案個案所屬的其他共照群組。表格固定列出全部據點，已選的據點以底色標示；點據點名稱可篩選，點比例格可查看那些個案。</p>
           </div>
           <div class="legend-row" id="sites-legend"></div>
         </div>
@@ -546,22 +550,7 @@
       </section>
     </section>
 
-    <!-- 頁籤 3：個案清單 -->
-    <section class="tab-panel" id="panel-cases" role="tabpanel" aria-labelledby="tab-cases" hidden>
-      <section class="card card-fill" id="card-cases" aria-labelledby="h-cases">
-        <div class="card-head">
-          <div>
-            <h2 class="card-title" id="h-cases" tabindex="-1">個案清單<span class="count-badge" id="cases-count"></span></h2>
-            <p class="card-sub case-context" id="case-context"></p>
-          </div>
-          <input type="search" class="search" id="case-search" placeholder="搜尋姓氏或據點" aria-label="搜尋姓氏或據點" autocomplete="off">
-        </div>
-        <div class="chips" id="case-chips" role="group" aria-label="依異常標籤篩選個案"></div>
-        <div class="fill-body" id="cases-body"></div>
-      </section>
-    </section>
-
-    <!-- 頁籤 4：資料說明 -->
+    <!-- 頁籤 3：資料說明 -->
     <section class="tab-panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
       <section class="card" aria-labelledby="h-defs">
         <div class="card-head">
@@ -580,6 +569,7 @@
             <li><b>照護據點</b>：個案所屬的其他共照群組（不含 #155475 本身）。同時屬於多個據點的個案在各據點都計入，所以各據點人數加總可能大於收案人數；沒有其他群組的個案歸在「未加入其他群組」。</li>
             <li>比例的分母是該範圍（全體、單一據點或篩選後）的收案人數。收案未滿 10 人的據點加註 †，比例容易受個別個案影響，僅供參考。</li>
             <li><b>年齡</b>：以資料時間計算的足歲；性別、年齡取自個案資料。</li>
+            <li><b>個案明細</b>：點圖表的長條、色塊或據點表的比例格，會列出那些個案（姓名已遮蔽），條件與點的那一格相同。</li>
           </ul>
           <p class="muted">資料來源（正式版）：<code>patientgroup/usersvitalsign</code>（patientGroupId 155475）的成員清單，標籤讀成員的 <code>labels</code>（依名稱比對），照護據點讀成員的 <code>patientGroupList</code>。</p>
         </div>
@@ -590,6 +580,23 @@
 </div>
 
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<!-- 個案明細：點圖表（標籤長條、異常項數色塊、常見組合、據點表的比例格）下探，照參考儀表板的「個案明細」對話框。
+     內容由 renderDrill() 填；×、Esc、點對話框外面都會關，關掉後焦點回到點進來的那一格 -->
+<dialog class="drill" id="drill" aria-labelledby="drill-title" aria-describedby="drill-sub">
+  <div class="drill-head">
+    <div>
+      <h2 class="drill-title" id="drill-title">個案明細</h2>
+      <p class="drill-sub" id="drill-sub"></p>
+    </div>
+    <button type="button" class="drill-close" id="drill-close" aria-label="關閉">×</button>
+  </div>
+  <div class="drill-bar">
+    <div class="drill-chips" id="drill-chips"></div>
+    <p class="drill-count" id="drill-count"></p>
+  </div>
+  <div class="drill-scroll" id="drill-body"></div>
+</dialog>
 
 <script>
 (() => {
@@ -627,9 +634,8 @@
   const NO_SITE = "none";
   const NO_SITE_LABEL = "未加入其他群組";
   const SMALL_N = 10;        // 收案未滿這個人數的據點，比例加註 †
-  const PAGE_SIZE = 12;      // 個案清單每頁筆數：1920×1080 的個案清單頁不用捲就看得完
-  /** 頁籤（順序同畫面）。網址 #key 直接開該頁 */
-  const TAB_KEYS = ["overview", "sites", "cases", "notes"];
+  /** 頁籤（順序同畫面）。網址 #key 直接開該頁；個案沒有自己的頁籤，從圖表下探（個案明細對話框） */
+  const TAB_KEYS = ["overview", "sites", "notes"];
   const GENDERS = [{ key: "M", label: "男" }, { key: "F", label: "女" }];
   const AGE_BANDS = [
     { key: "u65", label: "未滿 65 歲", min: 0, max: 64 },
@@ -831,9 +837,9 @@
   /* =================================================================
    * 4. 狀態與篩選
    * ================================================================= */
-  const freshState = () => ({ site: "all", gender: "all", age: "all", caseTag: "all", search: "", page: 1 });
+  const freshState = () => ({ site: "all", gender: "all", age: "all" });
   let state = freshState();
-  const ui = { tab: "overview", siteSort: { key: "n", dir: -1 }, caseSort: { key: "count", dir: -1 }, view: { tags: "chart", combo: "chart" } };
+  const ui = { tab: "overview", siteSort: { key: "n", dir: -1 }, view: { tags: "chart", combo: "chart" } };
   let data = null;   // { asOf, members, sites: Map(key → 名稱) }
 
   function inBase(m) {
@@ -849,22 +855,10 @@
     if (key === NO_SITE) return m.sites.length === 0;
     return m.sites.some((s) => s.key === key);
   }
-  function matchesTag(m, tag = state.caseTag) {
-    if (tag === "all") return true;
-    if (tag === "any") return m.tags.length > 0;
-    if (tag === "notag") return m.tags.length === 0;
-    return m.tags.includes(tag);
-  }
   function siteName(key) {
     if (key === "all") return "全部據點";
     if (key === NO_SITE) return NO_SITE_LABEL;
     return data.sites.get(key) || `群組 ${key}`;
-  }
-  function tagFilterLabel(tag) {
-    if (tag === "all") return "全部";
-    if (tag === "any") return "有異常標籤";
-    if (tag === "notag") return "無異常標籤";
-    return TAG_BY_KEY.get(tag).label;
   }
 
   function stats(list) {
@@ -886,10 +880,10 @@
   }
   function distParts(dist) {
     return [
-      { label: "無異常標籤", count: dist[0], color: "var(--ord-0)", ink: "dark" },
-      { label: "1 項", count: dist[1], color: "var(--ord-1)", ink: "dark" },
-      { label: "2 項", count: dist[2], color: "var(--ord-2)", ink: "light" },
-      { label: "3 項以上", count: dist[3], color: "var(--ord-3)", ink: "light" },
+      { level: 0, label: "無異常標籤", count: dist[0], color: "var(--ord-0)", ink: "dark" },
+      { level: 1, label: "1 項", count: dist[1], color: "var(--ord-1)", ink: "dark" },
+      { level: 2, label: "2 項", count: dist[2], color: "var(--ord-2)", ink: "light" },
+      { level: 3, label: "3 項以上", count: dist[3], color: "var(--ord-3)", ink: "light" },
     ];
   }
 
@@ -970,9 +964,9 @@
 
   /**
    * 橫條圖：rows = [{ key, label, title, count, rate }]，長條長度＝比例。
-   * onPick 有給時每一列是按鈕（點選＝篩選），selected 那一列保留顏色、其餘變灰。
+   * onPick 有給時每一列是按鈕，點選＝下探（onPick(row, 按鈕)）；data-fk＝`${fk}:${key}`，對話框關掉後焦點回到這裡。
    */
-  function hbarChart(rows, { selected = null, onPick = null, denom = "收案", hint = "", wide = false } = {}) {
+  function hbarChart(rows, { onPick = null, fk = "bar", denom = "收案", hint = "", wide = false } = {}) {
     const max = niceMax(Math.max(0, ...rows.map((r) => r.rate)));
     const ticks = tickValues(max);
     const plot = el("div", { class: "hbar-plot" }, [
@@ -981,15 +975,14 @@
     ]);
     for (const r of rows) {
       const width = (r.rate / max) * 100;
-      const isSelected = selected === r.key;
       const row = el(onPick ? "button" : "div", {
-        class: `hbar-row${isSelected ? " is-selected" : ""}`,
+        class: "hbar-row",
         type: onPick ? "button" : null,
         tabindex: onPick ? null : "0",
         role: onPick ? null : "img",
-        "aria-pressed": onPick ? String(isSelected) : null,
+        "aria-haspopup": onPick ? "dialog" : null,
         "aria-label": `${r.title || r.label}：${r.count} 人，占${denom} ${fmtPct(r.rate)}`,
-        "data-fk": onPick ? `bar:${r.key}` : null,
+        "data-fk": onPick ? `${fk}:${r.key}` : null,
       }, [
         el("span", { class: "hbar-label", text: r.label }),
         el("span", { class: "hbar-track" }, [
@@ -997,29 +990,30 @@
           el("span", { class: "hbar-value", style: { left: `${width}%` }, text: `${r.count} 人 · ${fmtPct(r.rate)}` }),
         ]),
       ]);
-      if (onPick) row.addEventListener("click", () => onPick(r.key));
+      if (onPick) row.addEventListener("click", () => onPick(r, row));
       bindTip(row, () => ({ value: `${r.count} 人`, title: r.title || r.label, lines: [`占${denom} ${fmtPct(r.rate)}`], hint }));
       plot.append(row);
     }
-    return el("div", { class: `hbar${wide ? " hbar-wide" : ""}${selected ? " has-selection" : ""}` }, [
+    return el("div", { class: `hbar${wide ? " hbar-wide" : ""}` }, [
       plot,
       el("div", { class: "hbar-axis", "aria-hidden": "true" },
         ticks.map((v) => el("span", { style: { left: `${(v / max) * 100}%` }, text: `${v}%` }))),
     ]);
   }
 
-  /** 一個整體拆成幾段：每段印比例（放得下才印），名稱看圖例 */
-  function tallSegbar(parts, total) {
+  /** 一個整體拆成幾段：每段印比例（放得下才印），名稱看圖例。每段是按鈕，點選＝下探（onPick(段, 按鈕)） */
+  function tallSegbar(parts, total, onPick) {
     const bar = el("div", { class: "segbar-tall" });
     for (const p of parts) {
       if (!p.count) continue;
       const share = pct(p.count, total);
-      const seg = el("div", {
-        class: `seg seg-${p.ink}`, tabindex: "0", role: "img",
-        "aria-label": `${p.label}：${p.count} 人，${fmtPct(share)}`,
+      const seg = el("button", {
+        type: "button", class: `seg seg-${p.ink}`, "aria-haspopup": "dialog", "data-fk": `seg:${p.level}`,
+        "aria-label": `${p.level ? `異常項數 ${p.label}` : p.label}：${p.count} 人，占收案 ${fmtPct(share)}`,
         style: { "flex-grow": String(p.count), background: p.color },
+        on: { click: () => onPick(p, seg) },
       }, [el("span", { class: "seg-label", text: fmtPct(share, 0) })]);
-      bindTip(seg, () => ({ value: `${p.count} 人`, title: `異常項數：${p.label}`, lines: [`占收案 ${fmtPct(share)}`] }));
+      bindTip(seg, () => ({ value: `${p.count} 人`, title: `異常項數：${p.label}`, lines: [`占收案 ${fmtPct(share)}`], hint: "點選查看這些個案" }));
       bar.append(seg);
     }
     return bar;
@@ -1074,7 +1068,6 @@
     renderTags(scoped);
     renderCombo(scoped);
     renderSites(base);
-    renderCases(scoped);
     requestAnimationFrame(fitSegLabels);
     if (focusKey) {
       const target = document.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
@@ -1142,23 +1135,14 @@
       ));
     } else {
       body.append(hbarChart(rows, {
-        selected: TAG_BY_KEY.has(state.caseTag) ? state.caseTag : null,
-        hint: "點選可篩選個案清單",
-        onPick: (key) => { state.caseTag = state.caseTag === key ? "all" : key; state.page = 1; render(); },
+        hint: "點選查看這些個案",
+        onPick: (r, node) => openDrill({ site: state.site, kind: "tag", value: r.key }, node),
       }));
     }
     const tagSum = TAGS.reduce((sum, t) => sum + s.tagCounts[t.key], 0);
     if (tagSum > s.any) {
       body.append(el("p", { class: "table-note chart-note", text:
         `一位個案可能同時有多項標籤，所以各標籤人數加總（${tagSum} 人次）會多於有異常標籤的人數（${s.any} 人）。比例的分母都是收案人數（${s.n} 人）。` }));
-    }
-    if (TAG_BY_KEY.has(state.caseTag)) {
-      const t = TAG_BY_KEY.get(state.caseTag);
-      body.append(el("p", { class: "card-foot" }, [
-        el("span", null, ["個案清單已篩選：", el("b", { text: t.label }), `（${s.tagCounts[t.key]} 位）`]),
-        el("button", { type: "button", class: "link-btn", "data-fk": "tagfoot:open", text: "查看個案", on: { click: () => openCases() } }),
-        el("button", { type: "button", class: "link-btn", "data-fk": "tagfoot:clear", text: "清除", on: { click: () => { state.caseTag = "all"; state.page = 1; render(); } } }),
-      ]));
     }
   }
 
@@ -1208,10 +1192,15 @@
     }
     body.append(
       el("h3", { class: "sub-title", text: "異常項數分布" }),
-      tallSegbar(parts, s.n),
+      tallSegbar(parts, s.n, (p, node) => openDrill({ site: state.site, kind: "count", value: p.level }, node)),
       legendList(parts),
       el("h3", { class: "sub-title sub-gap", text: comboTitle }),
-      combos.length ? hbarChart(combos, { wide: true }) : emptyState("沒有 2 項以上異常的個案"),
+      combos.length
+        ? hbarChart(combos, {
+          wide: true, fk: "combo", hint: "點選查看這些個案",
+          onPick: (r, node) => openDrill({ site: state.site, kind: "combo", value: r.key }, node),
+        })
+        : emptyState("沒有 2 項以上異常的個案"),
     );
   }
 
@@ -1268,22 +1257,6 @@
       : $(".page").getBoundingClientRect().top + window.scrollY - $(".nav-select").offsetHeight;   // 手機：下拉選單黏在最上面
     if (window.scrollY > target) window.scrollTo({ top: Math.max(0, target), behavior: "auto" });
   }
-  /** 切到個案清單、焦點放在標題（點比例格、「查看個案」用） */
-  function openCases() {
-    showTab("cases");
-    $("#h-cases").focus({ preventScroll: true });
-  }
-
-  /** 從表格點進個案清單：該據點＋該標籤 */
-  function drill(siteKey, tagKey) {
-    state.site = siteKey;
-    state.caseTag = tagKey;
-    state.search = "";
-    state.page = 1;
-    $("#case-search").value = "";
-    render();
-    openCases();
-  }
 
   function renderSites(base) {
     const body = $("#sites-body");
@@ -1321,10 +1294,9 @@
     ];
     const headRow = el("tr", null, columns.map((c) => {
       const sorted = sortKey === c.key;
-      const on = state.caseTag === c.key;
       return el("th", {
         scope: "col",
-        class: [c.cls, on ? "col-on" : ""].filter(Boolean).join(" ") || null,
+        class: c.cls || null,
         "aria-sort": sorted ? (dir > 0 ? "ascending" : "descending") : null,
       }, [el("button", {
         type: "button", class: "sort-btn", title: c.title || null, "data-fk": `sitesort:${c.key}`,
@@ -1338,15 +1310,17 @@
       }, [c.label])]);
     }));
 
+    // 比例格：點選＝下探到該列的據點（全體那一列＝全部據點）＋該標籤；「任一異常」＝有任一項標籤
     const heatCell = (row, key, count, rate, label, plain = false) => {
       const button = el("button", {
         type: "button", class: plain ? "rate-btn" : "heat", "data-bin": plain ? null : String(heatBin(rate)), "data-fk": `heat:${row.key}:${key}`,
+        "aria-haspopup": "dialog",
         "aria-label": `${row.name}，${label} ${count} 人，占 ${fmtPct(rate)}（收案 ${row.n} 人）`,
         text: fmtPct(rate, 0),
-        on: { click: () => drill(row.key, key) },
+        on: { click: () => openDrill({ site: row.key, kind: key === "any" ? "any" : "tag", value: key }, button) },
       });
       bindTip(button, () => ({ value: `${count} 人／${row.n} 人`, title: `${row.name}｜${label}`, lines: [`比例 ${fmtPct(rate)}`], hint: "點選查看這些個案" }));
-      return el("td", { class: state.caseTag === key ? "col-on" : null }, [button]);
+      return el("td", null, [button]);
     };
     const rowEl = (row, kind) => {
       const focused = kind !== "total" && state.site === row.key;
@@ -1357,7 +1331,7 @@
           : el("button", {
             type: "button", class: "site-btn", "data-fk": `site:${row.key}`, "aria-pressed": String(focused),
             title: focused ? "再點一次取消據點篩選" : "篩選這個據點",
-            on: { click: () => { state.site = focused ? "all" : row.key; state.page = 1; render(); } },
+            on: { click: () => { state.site = focused ? "all" : row.key; render(); } },
           }, [row.name]),
       ]));
       tr.append(el("td", { class: "cell-n num" }, [
@@ -1385,85 +1359,108 @@
     if (notes.length) body.append(el("p", { class: "table-note", text: notes.join("　") }));
   }
 
-  const CASE_CHIPS = [
-    { key: "all", label: "全部" },
-    { key: "any", label: "有異常標籤" },
-    ...TAGS.map((t) => ({ key: t.key, label: t.label })),
-    { key: "notag", label: "無異常標籤" },
-  ];
-  function buildCaseChips() {
-    const box = $("#case-chips");
-    for (const chip of CASE_CHIPS) {
-      box.append(el("button", {
-        type: "button", class: "chip-btn", "data-tag": chip.key, "aria-pressed": "false",
-        on: { click: () => { state.caseTag = chip.key; state.page = 1; render(); } },
-      }, [el("span", { text: chip.label }), el("span", { class: "count" })]));
+  /* ---------- 個案明細：點圖表下探（照參考儀表板的「個案明細」對話框） ---------- */
+  /**
+   * spec = { site, kind, value }
+   *   site：照護據點範圍，"all"、據點 key 或 NO_SITE；性別、年齡層一律照上方的篩選。
+   *   kind：tag（value＝標籤 key）、any（任一異常）、count（value＝異常項數 0～3，3＝3 項以上）、
+   *         combo（value＝標籤 key 用 + 串起來：剛好這幾項，跟「常見組合」的算法相同）
+   * 下探不改頁面的篩選；對話框關掉後焦點回到點進來的那一格（back＝它的 data-fk）。
+   */
+  const drill = { spec: null, sort: { key: "count", dir: -1 }, back: null };
+
+  function drillFilter(spec) {
+    if (spec.kind === "tag") return (m) => m.tags.includes(spec.value);
+    if (spec.kind === "any") return (m) => m.tags.length > 0;
+    if (spec.kind === "count") return (m) => Math.min(m.tags.length, 3) === spec.value;
+    return (m) => m.tags.join("+") === spec.value;
+  }
+  function drillHeading(spec) {
+    if (spec.kind === "tag") {
+      const t = TAG_BY_KEY.get(spec.value);
+      return { title: t.label, sub: `平台標籤「${t.name}」。上標籤條件：${t.rule}。` };
     }
+    if (spec.kind === "any") {
+      return { title: "有異常標籤", sub: "身上有六大異常標籤任一項的個案；「2026多重用藥」「2026社會支持問題」等其他標籤不計入。" };
+    }
+    if (spec.kind === "count" && spec.value === 0) {
+      return { title: "無異常標籤", sub: "沒有六大異常標籤的個案。標籤是複評確認後的判定，沒有標籤不等於功能正常，也可能尚未評估或正在等複評。" };
+    }
+    if (spec.kind === "count") {
+      const label = spec.value >= 3 ? "3 項以上" : `${spec.value} 項`;
+      return { title: `異常項數 ${label}`, sub: `有 ${label}六大異常標籤的個案。` };
+    }
+    const keys = spec.value.split("+");
+    return {
+      title: keys.map((k) => TAG_BY_KEY.get(k).label).join("＋"),
+      sub: `剛好有這 ${keys.length} 項異常標籤、沒有其他異常標籤的個案（同「最常見的多重異常組合」的算法）。`,
+    };
   }
 
-  function renderCases(scoped) {
-    for (const button of document.querySelectorAll("#case-chips .chip-btn")) {
-      const key = button.dataset.tag;
-      button.setAttribute("aria-pressed", String(state.caseTag === key));
-      button.querySelector(".count").textContent = String(scoped.filter((m) => matchesTag(m, key)).length);
-    }
+  function openDrill(spec, trigger) {
+    drill.spec = spec;
+    drill.sort = { key: "count", dir: -1 };   // 每次打開都從異常項數多的排起
+    drill.back = trigger ? trigger.dataset.fk : null;
+    hideTip();
+    renderDrill();
+    const dialog = $("#drill");
+    if (!dialog.open) dialog.showModal();
+    $("#drill-body").scrollTop = 0;
+  }
 
-    let list = scoped.filter((m) => matchesTag(m));
-    const query = state.search.trim();
-    if (query) {
-      list = list.filter((m) => m.masked.includes(query)
-        || (m.sites.length ? m.sites.some((s) => s.name.includes(query)) : NO_SITE_LABEL.includes(query)));
-    }
+  function renderDrill() {
+    const spec = drill.spec;
+    const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null;
+    const scope = data.members.filter((m) => inBase(m) && inSite(m, spec.site));
+    const heading = drillHeading(spec);
+    $("#drill-title").textContent = `${heading.title}｜個案明細`;
+    $("#drill-sub").textContent = heading.sub;
+
+    const chips = $("#drill-chips");
+    chips.textContent = "";
+    const conditions = [
+      ["照護據點", siteName(spec.site)],
+      ["性別", state.gender === "all" ? "全部" : GENDERS.find((g) => g.key === state.gender).label],
+      ["年齡層", state.age === "all" ? "全部" : AGE_BANDS.find((b) => b.key === state.age).label],
+    ];
+    for (const [name, value] of conditions) chips.append(el("span", { class: "drill-chip" }, [`${name} `, el("b", { text: value })]));
+
     const siteText = (m) => (m.sites.length ? m.sites.map((s) => s.name).join("、") : NO_SITE_LABEL);
     const compare = {
       name: (a, b) => a.masked.localeCompare(b.masked, "zh-Hant"),
       age: (a, b) => (a.age ?? -1) - (b.age ?? -1),
       site: (a, b) => siteText(a).localeCompare(siteText(b), "zh-Hant"),
       count: (a, b) => a.tags.length - b.tags.length,
-    }[ui.caseSort.key];
-    list = list.slice().sort((a, b) => compare(a, b) * ui.caseSort.dir
+    }[drill.sort.key];
+    const list = scope.filter(drillFilter(spec)).sort((a, b) => compare(a, b) * drill.sort.dir
       || b.tags.length - a.tags.length || a.masked.localeCompare(b.masked, "zh-Hant") || a.gid.localeCompare(b.gid));
 
-    $("#cases-count").textContent = `${list.length} 位`;
-    const context = $("#case-context");
-    context.textContent = "";
-    const conditions = [];
-    if (state.site !== "all") conditions.push(["照護據點", siteName(state.site)]);
-    if (state.gender !== "all") conditions.push(["性別", GENDERS.find((g) => g.key === state.gender).label]);
-    if (state.age !== "all") conditions.push(["年齡層", AGE_BANDS.find((b) => b.key === state.age).label]);
-    if (state.caseTag !== "all") conditions.push(["標籤", tagFilterLabel(state.caseTag)]);
-    if (query) conditions.push(["搜尋", `「${query}」`]);
-    context.append("目前條件：");
-    if (!conditions.length) context.append("全部收案個案");
-    conditions.forEach(([name, value], i) => context.append(i ? "、" : "", `${name} `, el("b", { text: value })));
-    context.append("。姓名已遮蔽。");
+    const count = $("#drill-count");
+    count.textContent = "";
+    count.append("共 ", el("b", { text: String(list.length) }), ` 人（收案 ${scope.length} 人的 ${fmtPct(pct(list.length, scope.length))}）・姓名已遮蔽`);
 
-    const body = $("#cases-body");
+    const body = $("#drill-body");
     body.textContent = "";
     if (!list.length) { body.append(emptyState()); return; }
-    const pages = Math.ceil(list.length / PAGE_SIZE);
-    state.page = Math.min(Math.max(1, state.page), pages);
-    const start = (state.page - 1) * PAGE_SIZE;
-    const items = list.slice(start, start + PAGE_SIZE);
-
     const sortHead = (key, label, cls) => {
-      const sorted = ui.caseSort.key === key;
-      return el("th", { scope: "col", class: cls || null, "aria-sort": sorted ? (ui.caseSort.dir > 0 ? "ascending" : "descending") : null }, [
+      const sorted = drill.sort.key === key;
+      return el("th", { scope: "col", class: cls || null, "aria-sort": sorted ? (drill.sort.dir > 0 ? "ascending" : "descending") : null }, [
         el("button", {
-          type: "button", class: "sort-btn", "data-fk": `casesort:${key}`,
+          type: "button", class: "sort-btn", "data-fk": `drillsort:${key}`,
           on: {
             click: () => {
-              if (ui.caseSort.key === key) ui.caseSort.dir *= -1;
-              else ui.caseSort = { key, dir: key === "count" || key === "age" ? -1 : 1 };
-              render();
+              if (drill.sort.key === key) drill.sort.dir *= -1;
+              else drill.sort = { key, dir: key === "count" || key === "age" ? -1 : 1 };
+              renderDrill();
             },
           },
         }, [label]),
       ]);
     };
     const genderText = (g) => (g === "M" ? "男" : g === "F" ? "女" : "—");
-    body.append(el("div", { class: "cases-scroll" }, [el("table", { class: "cases" }, [
-      el("caption", { class: "sr-only", text: "個案清單" }),
+    const hit = spec.kind === "tag" ? spec.value : null;   // 點進來的標籤在每一列加粗
+    body.append(el("table", { class: "cases" }, [
+      el("caption", { class: "sr-only", text: `${heading.title}的個案` }),
       el("thead", null, [el("tr", null, [
         sortHead("name", "個案"),
         el("th", { scope: "col", class: "plain", text: "性別" }),
@@ -1472,24 +1469,21 @@
         el("th", { scope: "col", class: "plain", text: "異常標籤" }),
         sortHead("count", "項數", "c-count"),
       ])]),
-      el("tbody", null, items.map((m) => el("tr", null, [
+      el("tbody", null, list.map((m) => el("tr", null, [
         el("td", { class: "c-name", text: m.masked }),
         el("td", { class: "c-gender", "data-label": "性別", text: genderText(m.gender) }),
         el("td", { class: "c-age num", "data-label": "年齡", text: m.age == null ? "—" : `${m.age} 歲` }),
         el("td", { class: "c-site", "data-label": "照護據點" }, [m.sites.length ? siteText(m) : el("span", { class: "muted", text: NO_SITE_LABEL })]),
-        el("td", { class: "c-tags", "data-label": "異常標籤" },
-          m.tags.length ? m.tags.map((k) => el("span", { class: "tag-chip", text: TAG_BY_KEY.get(k).label })) : [el("span", { class: "muted", text: "無" })]),
+        el("td", { class: "c-tags", "data-label": "異常標籤" }, m.tags.length
+          ? m.tags.map((k) => el("span", { class: `tag-chip${k === hit ? " is-hit" : ""}`, text: TAG_BY_KEY.get(k).label }))
+          : [el("span", { class: "muted", text: "無" })]),
         el("td", { class: "c-count num", "data-label": "項數", text: String(m.tags.length) }),
       ]))),
-    ])]));
-    body.append(el("div", { class: "pager" }, [
-      el("span", { text: `第 ${start + 1}–${start + items.length} 筆，共 ${list.length} 筆` }),
-      el("div", { class: "pager-btns" }, [
-        el("button", { type: "button", class: "btn btn-sm", "data-fk": "pager:prev", disabled: state.page <= 1, text: "上一頁", on: { click: () => { state.page--; render(); } } }),
-        el("span", { class: "num", text: `${state.page} / ${pages}` }),
-        el("button", { type: "button", class: "btn btn-sm", "data-fk": "pager:next", disabled: state.page >= pages, text: "下一頁", on: { click: () => { state.page++; render(); } } }),
-      ]),
     ]));
+    if (focusKey) {   // 排序後焦點留在剛按的表頭
+      const target = $("#drill").querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
+      if (target) target.focus({ preventScroll: true });
+    }
   }
 
   function renderDefinitions() {
@@ -1516,7 +1510,6 @@
     data.sites = new Map();
     for (const m of data.members) for (const s of m.sites) if (!data.sites.has(s.key)) data.sites.set(s.key, s.name);
     state = freshState();
-    $("#case-search").value = "";
     $("#as-of").textContent = showDate(data.asOf);
     buildSiteOptions();
     render();
@@ -1546,12 +1539,23 @@
     });
 
     $("#filters").addEventListener("submit", (e) => e.preventDefault());
-    const onFilter = (field) => (e) => { state[field] = e.target.value; state.page = 1; render(); };
+    const onFilter = (field) => (e) => { state[field] = e.target.value; render(); };
     $("#f-site").addEventListener("change", onFilter("site"));
     $("#f-gender").addEventListener("change", onFilter("gender"));
     $("#f-age").addEventListener("change", onFilter("age"));
-    $("#f-reset").addEventListener("click", () => { state = freshState(); $("#case-search").value = ""; render(); });
-    $("#case-search").addEventListener("input", (e) => { state.search = e.target.value; state.page = 1; render(); });
+    $("#f-reset").addEventListener("click", () => { state = freshState(); render(); });
+
+    // 個案明細對話框：×、Esc（瀏覽器內建）、點對話框外面都會關。按下和放開都在外面才算，從表格裡拖曳選字出去不會關
+    const dialog = $("#drill");
+    $("#drill-close").addEventListener("click", () => dialog.close());
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (e) => { pressedOutside = e.target === dialog; });
+    dialog.addEventListener("click", (e) => { if (e.target === dialog && pressedOutside) dialog.close(); });
+    dialog.addEventListener("close", () => {
+      // 焦點回到點進來的那一格（Safari 點按鈕不會給焦點，瀏覽器自己還原不到）
+      const back = drill.back && document.querySelector(`[data-fk="${CSS.escape(drill.back)}"]`);
+      if (back) back.focus({ preventScroll: true });
+    });
 
     for (const group of document.querySelectorAll(".seg-toggle")) {
       const view = group.dataset.view;
@@ -1577,12 +1581,11 @@
     gender.append(new Option("全部", "all"), ...GENDERS.map((g) => new Option(g.label, g.key)));
     const age = $("#f-age");
     age.append(new Option("全部", "all"), ...AGE_BANDS.map((b) => new Option(b.label, b.key)));
-    buildCaseChips();
     renderDefinitions();
     renderSitesLegend();
     bindEvents();
     setData(mockData());
-    showTab(location.hash.slice(1) || "overview");   // 網址帶 #sites、#cases、#notes 就直接開那一頁
+    showTab(location.hash.slice(1) || "overview");   // 網址帶 #sites、#notes 就直接開那一頁（舊的 #cases 會開總覽）
   }
 
   init();
