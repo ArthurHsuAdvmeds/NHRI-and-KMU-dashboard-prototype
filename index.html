@@ -325,8 +325,7 @@
 
   /* ---------- 說明 ---------- */
   .note-body { font-size: 13px; }
-  .note-body p, .note-body ul { margin: 0 0 10px; }
-  .note-body ul { padding-left: 20px; }
+  .note-body ul { margin: 0 0 10px; padding-left: 20px; }
   .note-body li + li { margin-top: 4px; }
   .note-body code {
     padding: 0 4px; border-radius: 4px; background: var(--th-bg); font-size: 12.5px; color: var(--ink);
@@ -569,15 +568,14 @@
             <tbody id="def-body"></tbody>
           </table>
           <ul>
-            <li><b>收案人數</b>：共照群組 #155475 的成員數（依篩選條件）。</li>
+            <li><b>收案人數</b>：共照群組「2026收案群」的成員數（依篩選條件）。</li>
             <li><b>有異常標籤</b>：身上有六大異常標籤任一項的個案。「2026多重用藥」「2026社會支持問題」等其他標籤不計入。</li>
             <li>標籤是<b>複評確認後</b>的最終判定（視力、聽力沒有專項複評，依初評判定）。初評異常但複評還沒完成的個案不會有標籤，所以<b>沒有標籤不等於功能正常</b>，也可能尚未評估或正在等複評。</li>
-            <li><b>照護據點</b>：個案所屬的其他共照群組（不含 #155475 本身）。同時屬於多個據點的個案在各據點都計入，所以各據點人數加總可能大於收案人數；沒有其他群組的個案歸在「未加入其他群組」。</li>
+            <li><b>照護據點</b>：個案所屬的其他共照群組（不含「2026收案群」本身）。同時屬於多個據點的個案在各據點都計入，所以各據點人數加總可能大於收案人數；沒有其他群組的個案歸在「未加入其他群組」。</li>
             <li>比例的分母是該範圍（全體、單一據點或篩選後）的收案人數。收案未滿 10 人的據點加註 †，比例容易受個別個案影響，僅供參考。</li>
             <li><b>年齡</b>：以資料時間計算的足歲；性別、年齡取自個案資料。</li>
             <li><b>個案明細</b>：點圖表的長條、色塊、表格檢視的列，或據點表的比例格，會列出那些個案，條件與點的那一格相同。資料已去識別化，不含姓名。</li>
           </ul>
-          <p class="muted">資料來源：<code>data/data.json</code>，內容是 <code>patientgroup/usersvitalsign</code>（patientGroupId 155475）的成員清單、已移除姓名。標籤讀成員的 <code>labels</code>（依名稱比對），照護據點讀成員的 <code>patientGroupList</code>。</p>
         </div>
       </section>
       <p class="footer-line" id="data-footer"></p>
@@ -612,8 +610,9 @@
    * 1. 設定：對應 mPHR 平台的實際值（標籤規則照 2026 ICOPE 標籤補登規格）
    * ================================================================= */
 
-  /** 收案共照群組：NKAG 的 ICOPE 收案群組（平台上的名稱是「2026收案群」，狀態列寫的是這個名稱） */
+  /** 收案共照群組：NKAG 的 ICOPE 收案群組。畫面上一律寫平台上的名稱、不寫 id（狀態列與資料說明頁的 HTML 也寫這個名稱） */
   const CASE_GROUP_ID = 155475;
+  const CASE_GROUP_NAME = "2026收案群";
 
   /** 資料檔（相對路徑，格式見第 2 節） */
   const DATA_URL = "data/data.json";
@@ -1042,7 +1041,7 @@
     const share = (count) => (s.n ? `占收案 ${fmtPct(pct(count, s.n))}` : "—");
     // 標籤寫成「…人數／…數」，大數字後面不加單位（同參考儀表板）；顏色依序 tone-1～4
     const tiles = [
-      { label: "收案人數", value: s.n, sub: state.site === "all" ? `共照群組 #${CASE_GROUP_ID} 成員` : siteName(state.site) },
+      { label: "收案人數", value: s.n, sub: state.site === "all" ? CASE_GROUP_NAME : siteName(state.site) },
       { label: "有異常標籤人數", value: s.any, sub: share(s.any) },
       { label: "多重異常人數", value: s.multi, sub: s.n ? `2 項以上・${share(s.multi)}` : "2 項以上" },
       { label: "照護據點數", value: siteKeys.size, sub: noSite ? `另有 ${noSite} 人未加入其他群組` : "每位個案都有所屬據點" },
