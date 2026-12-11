@@ -1,25 +1,28 @@
 # NHRI-and-KMU-dashboard-prototype
 
-國衛院－高醫高齡健康計畫（NKAG，mPHR orgId 1283）的 **ICOPE 六大功能異常儀表板**原型。
+國衛院－高醫高齡健康計畫（NKAG，mPHR orgId 1283）的**社區高齡健康評估與轉介數據儀表板**原型（ICOPE 六大功能異常＋前後測、轉介、肌少症、CFS、慢性病），版面照客戶提供的樣板（2026-12-11 改版）。
 只有一份靜態 [index.html](index.html)，push 到 `main` 後由 GitHub Actions 原樣部署到 GitHub Pages，**沒有 build、套件管理或測試流程**。
 
 - 線上網址：https://arthurhsuadvmeds.github.io/NHRI-and-KMU-dashboard-prototype/
 - 部署方式照 `advmeds-prototype`（workflow 檔相同）；部署與 GitHub 設定步驟、畫面功能見 [README.md](README.md)。
 
-本文件只放**每次都要遵守的規則**。設計細節（收案範圍、六大標籤、計算規則、個案明細、頁籤與一頁一畫面、樣式與圖表色、虛構資料、驗證步驟、待確認事項）放在 Claude 的專案記憶，需要時再讀；設計改了就更新記憶，不寫回這裡。
+本文件只放**每次都要遵守的規則**。設計細節（客戶樣板、收案範圍、六大標籤、計算規則、個案明細、頁籤與一頁一畫面、樣式與圖表色、虛構資料、驗證步驟、待確認事項）放在 Claude 的專案記憶，需要時再讀；設計改了就更新記憶，不寫回這裡。
 記憶不在 repo 裡：在沒有記憶的電腦上，完整的舊版說明用 `git show 7582f64:CLAUDE.md` 找回。
 
 > **這個 repo 是公開的，整個根目錄都會部署，`data/data.json` 也會公開。** API Key、Token、帳密、內部網址一律不可進 repo；
-> 資料檔目前是虛構資料，要換成真實個案資料（即使已去識別化）或 commit 真實資料之前，先跟使用者確認可以公開。
+> 資料檔目前是虛構資料。真實個案資料**去識別化後就可以公開**（使用者 2026-12-11 確認）；沒去識別化的一律不可進 repo。
 > 資料檔每位成員只放 `gender`、`age`、`labels`（六大標籤的 `name`）、`patientGroupList` 四欄（格式見 README「資料」）；姓名、`caseGid`（只留一段也不行）、生日、其他原始欄位一律不放（使用者要求盡量少透露）。
+> 前後測、轉介、肌少症、CFS、慢性病只放 `assessment` 的各範圍**彙總人數**，不放到個人身上；`siteRegions` 是據點→區域的群組層級對應。兩塊目前是示意資料，換真實值前先確認（待確認事項在 `issue.md`）。
+> `issue.md` 也會公開：不寫真實人數、個案資料，也不寫收案群組 155475 以外的群組或機構 id 與名稱（要給客戶的清單在對話裡另外提供）。
 > 文件裡提到其他專案時用相對路徑（`../mPHR_script/…`），不寫本機的絕對路徑。
 
 ## 檔案
 
 | 檔案 | 內容 |
 | --- | --- |
-| `index.html` | 整個儀表板，CSS、HTML、JS 都在這一份（約 1,900 行）。四個頁籤（總覽、照護據點分析、年齡與性別分布、資料說明）；個案從圖表點進「個案明細」對話框。JS 分 8 節：1 設定、2 資料檔格式、3 資料整理、4 狀態與篩選、5 小工具（建元素、提示框）、6 圖表元件、7 畫面（含頁籤切換 `showTab()`、個案明細 `openDrill()`）、8 資料載入與事件；Grep `* 1.`～`* 8.` 找節標題 |
-| `data/data.json` | 儀表板唯一的資料來源（`fetch` 讀取，格式見 index.html 第 2 節與 README）。去識別化，每人只有四欄（不含姓名、caseGid、生日）；目前放的是虛構資料 |
+| `index.html` | 整個儀表板，CSS、HTML、JS 都在這一份（約 2,600 行）。頁首右邊是篩選範圍的按鈕（全選、三個區域、未加入其他群組、兩家醫院的轉介）；四個頁籤（總覽、照護據點分析、年齡與性別分布、資料說明）；個案從圖表點進「個案明細」對話框。JS 分 8 節：1 設定、2 資料檔格式、3 資料整理、4 狀態與篩選、5 小工具（建元素、提示框）、6 圖表元件、7 畫面（含頁籤切換 `showTab()`、個案明細 `openDrill()`）、8 資料載入與事件；Grep `* 1.`～`* 8.` 找節標題 |
+| `data/data.json` | 儀表板唯一的資料來源（`fetch` 讀取，格式見 index.html 第 2 節與 README）。去識別化，每人只有四欄（不含姓名、caseGid、生日）；另有 `siteRegions`、`assessment` 兩塊示意的群組對應與彙總人數。目前全是虛構資料 |
+| `issue.md` | 資料面待確認事項：示意區塊的預計來源（享健康平台）、疑慮、要請客戶確認的問題。公開文件 |
 | `logo.png` | 頁首院徽（高雄醫學大學附設中和紀念醫院，使用者提供），也當 favicon |
 | `.github/workflows/pages.yml` | 部署設定，與 advmeds-prototype 相同。**不要改**，除非使用者明確要求 |
 | `.gitignore` | 只留本機的東西：`local-data/`、`*.local.json`（真實資料 JSON）、`ref/`（正式系統截圖，可能有個資）、`.tool/` |
@@ -40,7 +43,7 @@
   ../advmeds-prototype/.tool/.venv/Scripts/python.exe -I ../advmeds-prototype/.claude/skills/verify-page/scripts/check_page.py ./ --widths 1440,1024,390,320 --clip --full --out <暫存資料夾>
   ```
 
-  要 console 0 錯誤、四種寬度都沒有左右捲（「被切掉的文字」只有 `caption.sr-only` 是正常的），截圖要實際打開看。
+  要 console 0 錯誤、四種寬度都沒有左右捲（「被切掉的文字」只有 `.sr-only`（表格 caption、據點表的區域名稱）是正常的），截圖要實際打開看。
   這個指令只截總覽；其他頁籤（`./#sites`、`./#notes`）、一頁一畫面（1920×1080 不用捲）、個案明細對話框的檢查方式在記憶的驗證流程。
 
 ## Git 與部署

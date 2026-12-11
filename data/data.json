@@ -1,7 +1,18 @@
 {
   "asOf": "2026-12-08",
   "fictional": true,
-  "note": "虛構資料：原型展示用，與真實個案無關。成員格式同 patientgroup/usersvitalsign 回應的 dataList，但只留儀表板用得到的欄位：沒有姓名、caseGid、生日（改放年齡），標籤只留六大異常。",
+  "note": "虛構資料：原型展示用，與真實個案無關。成員格式同 patientgroup/usersvitalsign 回應的 dataList，但只留儀表板用得到的欄位：沒有姓名、caseGid、生日（改放年齡），標籤只留六大異常。siteRegions（據點屬於哪個區域）與 assessment（前後測、轉介、肌少症、CFS、慢性病）是示意資料：資料來源與定義還在確認（見 issue.md），數字是用虛構個案模擬後的各範圍彙總人數，不含任何個人資料。",
+  "siteRegions": {"900101":"city_rural","900102":"city_hub","900103":"city_rural","900104":"city_rural","900105":"city_hub","900106":"geo_rural","900107":"city_rural","900108":"city_rural","900109":"city_hub","900110":"geo_rural","900111":"geo_rural","900112":"geo_rural"},
+  "assessment": {
+    "note": "示意資料：依虛構個案模擬後彙總。scopes 的 key：all＝全體收案、geo_rural／city_rural／city_hub＝該區域據點的個案、unassigned＝未加入其他群組。只放人數（人或人次），不放個人資料。",
+    "scopes": {
+      "all": {"pre":188,"post":164,"referrals":{"cijin":{"vision":29,"hearing":13,"cognition":13,"mobility":10,"nutrition":5,"depression":3,"social":0},"kmuh":{"vision":21,"hearing":15,"cognition":6,"mobility":0,"nutrition":3,"depression":2,"social":2}},"sarcopenia":{"n":173,"lowStrength":52,"lowMass":65,"sarcopenia":29},"cfs":[12,65,62,28,15,5,1,0,0],"chronic":{"n":183,"hypertension":101,"diabetes":46,"hyperlipidemia":45,"heart":21,"stroke":5,"kidney":8,"mental":1,"copd":2,"cancer":11,"other":13}},
+      "geo_rural": {"pre":34,"post":21,"referrals":{"cijin":{"vision":4,"hearing":0,"cognition":2,"mobility":1,"nutrition":1,"depression":1,"social":0},"kmuh":{"vision":11,"hearing":1,"cognition":3,"mobility":0,"nutrition":1,"depression":2,"social":0}},"sarcopenia":{"n":32,"lowStrength":9,"lowMass":12,"sarcopenia":2},"cfs":[2,12,13,3,2,1,1,0,0],"chronic":{"n":34,"hypertension":15,"diabetes":8,"hyperlipidemia":11,"heart":2,"stroke":0,"kidney":2,"mental":0,"copd":0,"cancer":4,"other":3}},
+      "city_rural": {"pre":102,"post":97,"referrals":{"cijin":{"vision":22,"hearing":13,"cognition":9,"mobility":8,"nutrition":4,"depression":1,"social":0},"kmuh":{"vision":1,"hearing":3,"cognition":0,"mobility":0,"nutrition":1,"depression":0,"social":0}},"sarcopenia":{"n":91,"lowStrength":29,"lowMass":35,"sarcopenia":17},"cfs":[8,36,31,16,8,3,0,0,0],"chronic":{"n":98,"hypertension":55,"diabetes":24,"hyperlipidemia":24,"heart":8,"stroke":2,"kidney":5,"mental":0,"copd":0,"cancer":4,"other":7}},
+      "city_hub": {"pre":45,"post":40,"referrals":{"cijin":{"vision":2,"hearing":0,"cognition":0,"mobility":1,"nutrition":0,"depression":0,"social":0},"kmuh":{"vision":11,"hearing":10,"cognition":2,"mobility":0,"nutrition":2,"depression":0,"social":1}},"sarcopenia":{"n":43,"lowStrength":12,"lowMass":15,"sarcopenia":9},"cfs":[2,10,16,10,6,1,0,0,0],"chronic":{"n":44,"hypertension":27,"diabetes":13,"hyperlipidemia":9,"heart":8,"stroke":4,"kidney":2,"mental":1,"copd":2,"cancer":1,"other":2}},
+      "unassigned": {"pre":14,"post":12,"referrals":{"cijin":{"vision":2,"hearing":0,"cognition":2,"mobility":0,"nutrition":0,"depression":1,"social":0},"kmuh":{"vision":1,"hearing":3,"cognition":1,"mobility":0,"nutrition":0,"depression":0,"social":1}},"sarcopenia":{"n":14,"lowStrength":6,"lowMass":7,"sarcopenia":3},"cfs":[0,8,5,1,0,0,0,0,0],"chronic":{"n":14,"hypertension":8,"diabetes":3,"hyperlipidemia":3,"heart":4,"stroke":0,"kidney":0,"mental":0,"copd":0,"cancer":2,"other":1}}
+    }
+  },
   "dataList": [
     {"gender":20,"age":85,"labels":[{"name":"2026聽力障礙"}],"patientGroupList":[{"patientGroupId":155475,"patientGroupName":"2026收案群"},{"patientGroupId":900103,"patientGroupName":"福安里關懷據點"}]},
     {"gender":20,"age":78,"labels":[{"name":"2026視力障礙"}],"patientGroupList":[{"patientGroupId":155475,"patientGroupName":"2026收案群"},{"patientGroupId":900109,"patientGroupName":"長春社區照顧關懷據點"}]},
