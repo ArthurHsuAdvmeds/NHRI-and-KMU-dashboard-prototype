@@ -1,7 +1,8 @@
 # NHRI-and-KMU-dashboard-prototype
 
 國衛院－高醫高齡健康計畫（NKAG）的**社區高齡健康評估與轉介數據儀表板**原型（ICOPE 六大功能異常＋前後測、轉介、肌少症、慢性病），版面照客戶提供的樣板。
-整個儀表板是一份靜態 HTML，不經任何編譯或打包；push 到 `main` 後由 GitHub Actions 自動部署到 GitHub Pages。
+儀表板是靜態 HTML，不經任何編譯或打包；push 到 `main` 後由 GitHub Actions 自動部署到 GitHub Pages。
+目前有兩版：`V2/` 是最新版（照客戶樣板），`V1/` 是 2026-12-11 改版前的原版；網址根目錄會自動開到最新版。
 
 > ⚠️ 這個 repo 是公開的，整個根目錄都會部署成網頁，資料檔 `data/data.json` 也會跟著公開。
 > 目前的資料是虛構的；API Key、帳號密碼、內部網址都不可以放進 repo，真實個案資料要先去識別化才能放進來（去識別化後可以公開，2026-12-11 確認），格式照下面的「資料」一節（不放姓名、caseGid、生日）。
@@ -9,12 +10,17 @@
 
 ## 網址
 
-https://arthurhsuadvmeds.github.io/NHRI-and-KMU-dashboard-prototype/
+- 最新版：https://arthurhsuadvmeds.github.io/NHRI-and-KMU-dashboard-prototype/ （自動開到 `V2/`）
+- V2（客戶樣板版）：https://arthurhsuadvmeds.github.io/NHRI-and-KMU-dashboard-prototype/V2/
+- V1（原版）：https://arthurhsuadvmeds.github.io/NHRI-and-KMU-dashboard-prototype/V1/
 
 ## 儀表板內容
 
 範圍是共照群組「2026收案群」（**#155475**，ICOPE 收案群組）的成員：看他們身上的六個 2026 ICOPE 異常標籤，
 並把成員所屬的**其他共照群組**當作照護據點來比較。
+
+下面寫的是最新版（V2）。原版（V1）讀同一份資料，同樣是四個頁籤，差別是沒有前後測、轉介、肌少症、CFS、慢性病這些區塊，
+上方是照護據點／性別／年齡層的篩選列，總覽的兩張圖可以切換成表格。
 
 內容分成四個頁籤，每一頁在 1920×1080 的螢幕上不用捲動就看得完。手機、平板上，頁籤換成上方的「頁面」下拉選單。
 
@@ -37,7 +43,7 @@ https://arthurhsuadvmeds.github.io/NHRI-and-KMU-dashboard-prototype/
 會跳出「個案明細」視窗，列出那些個案（資料已去識別化，不含姓名；可依性別、年齡、據點、異常項數排序）。條件跟點的那一格相同，不會改動頁面上的篩選；
 按 ×、`Esc` 或點視窗外面就關掉。手機上（含橫放）這個視窗會佔滿整個畫面。示意資料的區塊只有彙總數字，不能點進去看個案。
 
-每張圖都有滑鼠移入（或鍵盤移到上面）會出現的提示框，寫人數與比例。網址加 `#sites`、`#age-gender`、`#notes` 會直接開到那一頁，例如 `…/NHRI-and-KMU-dashboard-prototype/#sites`。
+每張圖都有滑鼠移入（或鍵盤移到上面）會出現的提示框，寫人數與比例。網址加 `#sites`、`#age-gender`、`#notes` 會直接開到那一頁，例如 `…/NHRI-and-KMU-dashboard-prototype/V2/#sites`；根目錄的 `…/#sites` 也會開到最新版的同一頁。
 
 瀏覽器視窗寬 1200、高 860 以上時，整個儀表板固定在一個畫面裡。1920×1080 螢幕把瀏覽器開到最大就符合這個條件。表格太長時在卡片裡捲動，表頭固定。
 視窗不到 1000px 高時（一般開著瀏覽器的 1920×1080 螢幕），總覽的區塊圖和轉介內容左右並排，區塊圖才夠高；全螢幕時照樣板上下排。
@@ -60,7 +66,9 @@ NHRI-and-KMU-dashboard-prototype/
 ├─ CLAUDE.md                     # 給 Claude Code 的開發規則
 ├─ README.md
 ├─ data/data.json                # 儀表板的資料（去識別化，每人只有性別、年齡、標籤、群組＋示意的彙總數字；目前是虛構資料）
-├─ index.html                    # 儀表板本體（HTML、CSS、JS 都在這一份）
+├─ index.html                    # 導向頁：自動開到最新版（目前是 V2）
+├─ V1/index.html                 # 原版（2026-12-11 改版前）
+├─ V2/index.html                 # 最新版，照客戶樣板（HTML、CSS、JS 都在這一份）
 ├─ issue.md                      # 資料面待確認事項（示意資料的來源與定義）
 └─ logo.png                      # 頁首院徽（也當分頁圖示）
 ```
@@ -77,7 +85,7 @@ NHRI-and-KMU-dashboard-prototype/
 python -m http.server
 ```
 
-再開 http://localhost:8000/ 。直接開 `index.html` 只會看到這段說明。不載入任何網路資源，離線也能看（字型用電腦內建的字型，Windows 是微軟正黑體）。
+再開 http://localhost:8000/ （會自動開到最新版；原版在 http://localhost:8000/V1/ ）。直接開 `V2/index.html` 只會看到這段說明。不載入任何網路資源，離線也能看（字型用電腦內建的字型，Windows 是微軟正黑體）。
 
 ## 部署
 

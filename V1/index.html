@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>國衛院－高醫高齡健康計畫｜ICOPE 六大功能異常儀表板</title>
+<link rel="icon" type="image/png" href="../logo.png">
+<style>
+  /*
+   * NKAG（國衛院－高醫高齡健康計畫）ICOPE 六大功能異常儀表板原型。
+   * 範圍：共照群組 155475 的成員 × 六個 2026 ICOPE 異常標籤 × 成員的其他共照群組（照護據點）。
+   * 版面樣式照 rapid-response-platform-dashboard（白底、置中的院徽頁首、細框卡片、彩色大數字）。
+   * 開發規則見 CLAUDE.md；標籤規則在 TAGS（「資料說明」頁由它產生）。
+   * 資料讀 data/data.json（去識別化，每位成員只有性別、年齡、標籤、群組四欄，見第 2 節）。repo 公開，資料檔會跟著網站公開。
+   */
+  :root {
+    color-scheme: light;   /* 只有淺色，原型不做深色模式 */
+
+    /* 介面（取自參考儀表板；只有文字用的藍、欄位標籤加深過，讓白底對比到 4.5:1） */
+    --plane: #FFFFFF;        /* 頁面底色 */
+    --surface: #FFFFFF;      /* 卡片底色 */
+    --fill-soft: #F8FAFC;    /* 空狀態、總計列 */
+    --ink-strong: #242424;   /* 標題、內文 */
+    --ink: #344054;          /* 表格、欄位裡的數值 */
+    --ink-2: #667085;        /* 次要文字、座標軸、圖例、欄位標籤 */
+    --ink-3: #98A2B3;        /* 箭頭等裝飾，不放要讀的字 */
+    --btn-ink: #566171;      /* 一般按鈕的字 */
+    --line: #E3E3E3;         /* 卡片外框 */
+    --line-filter: #E0E5EB;  /* 篩選列外框 */
+    --line-field: #D6DDE7;   /* 輸入框、按鈕外框 */
+    --line-soft: #EEEEEE;    /* 表格列分隔 */
+    --th-bg: #F3F7FB;        /* 表頭底色 */
+    --th-line: #CFD8E3;      /* 表頭下緣 */
+    --primary: #218FEE;      /* 主色：選取中的外框、焦點框、長條 */
+    --primary-ink: #1570C2;  /* 主色的文字版：連結、選取中按鈕的字（白底 5.1:1；#218FEE 當字只有 3.4:1） */
+    --primary-soft: #EEF7FF; /* 選取中的按鈕底色 */
+    --brand-sub: #3262B3;    /* 頁首副標 */
+    --radius: 8px;
+    --shadow: 0 1px 4px rgba(0, 0, 0, .04);
+
+    /* 重點數字：參考儀表板的四個色相，加深到白底至少 3:1（54px 大字的門檻）；第 2 個原色就夠 */
+    --tone-1: #3393E6; --tone-2: #6974CD; --tone-3: #DD5FA9; --tone-4: #D97048;
+
+    /* 圖表色：dataviz 參考色盤的藍色色階（validate_palette 驗證過） */
+    --grid: #E7E7E7;         /* 格線 */
+    --axis: #C2C2C2;         /* 基線 */
+    --series: #218FEE;       /* 單一序列的長條（參考儀表板的長條色） */
+    --ord-0: #E7E7E7;        /* 異常項數：無 */
+    --ord-1: #84B9F3;        /* 1 項 */
+    --ord-2: #257DE0;        /* 2 項 */
+    --ord-3: #0F4A96;        /* 3 項以上 */
+    --seq-0: #F4F6F8;        /* 熱度表：0% */
+    --seq-1: #CCE3FD; --seq-2: #9DC8F7; --seq-3: #6AABF1;   /* 深字 */
+    --seq-4: #338CED; --seq-5: #2370CD; --seq-6: #0F4A96;   /* 白字 */
+    --age-1: #84B9F3; --age-2: #519CED; --age-3: #2370CD; --age-4: #0F4A96;   /* 年齡層（有序：同一個藍色色階由淺到深） */
+    --sex-m: #257DE0; --sex-f: #F47230;   /* 性別（類別色第 1、2 號，固定順序；橘色對比不到 3:1，旁邊一定列出數字） */
+    --na: #CDD2DA;           /* 性別、年齡未註明 */
+
+    --font-body: "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;   /* 同參考儀表板，不載網路字型 */
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--plane); color: var(--ink-strong);
+    font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-2); }
+  a { color: var(--primary-ink); }
+
+  /* ---------- 版面與頁首 ---------- */
+  .dashboard { position: relative; width: min(1680px, calc(100% - 56px)); margin: 0 auto; padding: 12px 0 36px; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 78px; }
+  .logo { flex: none; width: 64px; height: 64px; }
+  .logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .brand-title { min-width: 0; line-height: 1.25; }
+  .brand-title h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: 1px; color: var(--ink-strong); }
+  .brand-title p { margin: 6px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--brand-sub); }
+
+  /* 狀態列：資料時間、收案群組、資料來源。≥900px 疊在頁首右下角，不佔高度 */
+  .status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; margin: 4px 0 8px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+  .status b { font-weight: 700; color: var(--ink); }
+  .pill { max-width: 100%; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill-sample { background: #FFF4D6; color: #8A5A00; }   /* 虛構資料 */
+  .pill-deid { background: var(--primary-soft); color: var(--primary-ink); }   /* 去識別化的真實資料 */
+
+  /* 讀不到資料檔時取代整個內容區 */
+  .load-error { margin: 12px 0; padding: 18px 20px; border: 1px solid #F1C9B8; border-radius: var(--radius); background: #FFF6F2; color: var(--ink-strong); }
+  .load-error h2 { margin: 0 0 6px; font-size: 16px; }
+  .load-error p { margin: 0; font-size: 13.5px; }
+  .load-error code { padding: 0 4px; border-radius: 4px; background: #FFFFFF; }
+
+  .page { display: block; }
+
+  /* ---------- 頁籤（同參考儀表板：等寬方框，選取中黑底白字） ---------- */
+  .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 6px; }
+  .tab {
+    display: flex; align-items: center; justify-content: center; height: 46px; padding: 6px 10px;
+    border: 1px solid #4B4B4B; border-radius: 0; background: #FFFFFF; color: #242424;
+    font-size: 13px; font-weight: 600; line-height: 1.35; text-align: center;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .tab:hover { background: #F5F7F9; }
+  .tab.active { background: #222222; border-color: #222222; color: #FFFFFF; font-weight: 800; }
+  .nav-select { display: none; }   /* 手機版的頁面下拉選單，≤899px 才出現 */
+  .tab-panel { min-width: 0; }
+
+  /* ---------- 篩選列 ---------- */
+  .filters {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px;
+    margin: 0 0 4px; padding: 6px 10px 8px; background: var(--surface); border: 1px solid var(--line-filter); border-radius: 9px;
+  }
+  .filter-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; min-width: 0; }
+  .filter-actions { display: flex; align-items: center; gap: 12px; }
+  .field { display: grid; gap: 3px; min-width: 0; }
+  .field > span { font-size: 12.5px; line-height: 1.2; color: var(--ink-2); }
+  .select {
+    height: 32px; min-width: 140px; padding: 0 30px 0 8px; border: 1px solid var(--line-field); border-radius: 5px;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23566171' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center;
+    font-size: 15px; color: var(--ink); -webkit-appearance: none; appearance: none;
+  }
+  .field-site .select { min-width: 220px; }
+  .btn {
+    height: 32px; padding: 0 12px; border: 1px solid var(--line-field); border-radius: 5px;
+    background: var(--surface); font-size: 15px; font-weight: 500; color: var(--btn-ink); white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--primary); color: var(--primary-ink); }
+  .filters-count { margin: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+  .filters-count b { font-size: 15px; color: var(--ink-strong); }
+
+  /* ---------- 重點數字（沒有外框，置中的彩色大數字） ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 10px; padding: 16px 2px 8px; list-style: none; }
+  .kpi { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 6px; text-align: center; }
+  .kpi-label { font-size: 16px; font-weight: 800; line-height: 1.35; color: #333333; }
+  .kpi-value { margin-top: 14px; font-size: 54px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+  .kpi-sub { margin-top: 10px; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .tone-1 .kpi-value { color: var(--tone-1); }
+  .tone-2 .kpi-value { color: var(--tone-2); }
+  .tone-3 .kpi-value { color: var(--tone-3); }
+  .tone-4 .kpi-value { color: var(--tone-4); }
+
+  /* ---------- 卡片 ---------- */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .card {
+    min-width: 0; padding: 14px 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); scroll-margin-top: 12px;
+  }
+  .card-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+  .card-head > div:first-child { min-width: 0; flex: 1 1 260px; }
+  .card-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--ink-strong); }
+  .card-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .sub-title { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ink-strong); }
+  .sub-gap { margin-top: 22px; }
+  .empty { padding: 28px 12px; border-radius: 6px; background: var(--fill-soft); text-align: center; font-size: 13px; color: var(--ink-2); }
+
+  /* 圖表／表格切換：參考儀表板「本月／本季／本年度」那種分開的按鈕 */
+  .seg-toggle { display: inline-flex; flex: none; gap: 6px; }
+  .seg-toggle button {
+    height: 28px; padding: 0 12px; border: 1px solid var(--line-field); border-radius: 5px;
+    background: var(--surface); font-size: 13px; font-weight: 500; color: var(--btn-ink);
+  }
+  .seg-toggle button:hover { border-color: var(--primary); }
+  .seg-toggle button[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); font-weight: 700; color: var(--primary-ink); }
+
+  /* ---------- 橫條圖（一個序列：一個顏色、值標在長條末端） ---------- */
+  .hbar { --label-w: 112px; --value-w: 108px; }
+  .hbar.hbar-wide { --label-w: 140px; }
+  .hbar-plot { position: relative; }
+  .hbar-grid { position: absolute; top: 0; bottom: 0; left: var(--label-w); right: var(--value-w); pointer-events: none; }
+  .hbar-grid span { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+  .hbar-grid span.base { background: var(--axis); }
+  .hbar-row {
+    position: relative; display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr) var(--value-w);
+    align-items: center; width: 100%; min-height: 38px; padding: 0; border: 0; border-radius: 5px;
+    background: none; text-align: left;
+  }
+  button.hbar-row:hover, .hbar-row:focus-visible { background: rgba(33, 143, 238, .06); }
+  .hbar-label { padding: 4px 10px 4px 2px; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+  .hbar-track { position: relative; height: 16px; }
+  .hbar-bar { position: absolute; top: 0; bottom: 0; left: 0; background: var(--series); border-radius: 0 4px 4px 0; }
+  .hbar-value {
+    position: absolute; top: 50%; transform: translate(6px, -50%);
+    white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink);
+  }
+  .hbar-axis { position: relative; height: 18px; margin: 2px var(--value-w) 0 var(--label-w); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .hbar-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+
+  /* ---------- 分段長條（一個整體拆成幾段） ---------- */
+  .segbar-tall { display: flex; gap: 2px; height: 28px; }
+  .segbar-tall .seg {
+    flex: 1 1 0; min-width: 0; display: flex; align-items: center; padding: 0 8px; border: 0; border-radius: 4px;
+    font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  .seg-dark { color: #191919; }
+  .seg-light { color: #FFFFFF; }
+  .segbar-thin { display: flex; gap: 2px; width: 100%; min-width: 110px; height: 8px; border-radius: 999px; overflow: hidden; }
+  .segbar-thin span { flex: 1 1 0; min-width: 0; }
+  .segbar-tall .seg:hover, .segbar-thin:hover { filter: brightness(1.06); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-2); }
+  .legend li { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { flex: none; width: 10px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(11, 11, 11, .08); }
+
+  /* ---------- 熱度表的色階（比例 → 7 級） ---------- */
+  [data-bin="0"] { background: var(--seq-0); color: var(--ink-2); }
+  [data-bin="1"] { background: var(--seq-1); color: #191919; }
+  [data-bin="2"] { background: var(--seq-2); color: #191919; }
+  [data-bin="3"] { background: var(--seq-3); color: #191919; }
+  [data-bin="4"] { background: var(--seq-4); color: #FFFFFF; }
+  [data-bin="5"] { background: var(--seq-5); color: #FFFFFF; }
+  [data-bin="6"] { background: var(--seq-6); color: #FFFFFF; }
+
+  .legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .legend-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+  .legend-title { font-weight: 700; color: var(--ink); }
+  .scale { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+  .scale span { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 22px; padding: 0 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+  .legend-group .legend { margin: 0; }
+
+  /* ---------- 表頭（參考儀表板的表格：淡藍灰底、粗體小字、2px 下緣） ---------- */
+  .sites thead th, .cases th, .data-table thead th, .def-table thead th {
+    background: var(--th-bg); border-bottom: 2px solid var(--th-line);
+    font-size: 12px; font-weight: 800; letter-spacing: .2px; color: var(--ink); white-space: nowrap;
+  }
+
+  /* ---------- 照護據點 × 六大異常 ---------- */
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); }
+  .sites { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; font-size: 13px; color: var(--ink); }
+  .sites th, .sites td { padding: 2px 3px; border-bottom: 1px solid var(--line-soft); text-align: center; vertical-align: middle; }
+  .sites thead th { position: sticky; top: 0; z-index: 2; }   /* 表格在卡片裡捲動時，表頭固定 */
+  .sites tbody tr:last-child > * { border-bottom: 0; }
+  .sites thead th { padding: 0; }
+  .sort-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 40px;
+    padding: 6px 8px; border: 0; background: none; font-weight: inherit; letter-spacing: inherit; color: inherit;
+  }
+  .sort-btn:hover { color: var(--primary-ink); }
+  .sort-btn::after { content: ""; flex: none; width: 0; height: 0; border: 4px solid transparent; opacity: 0; }
+  th[aria-sort] .sort-btn { color: var(--ink-strong); }
+  th[aria-sort="ascending"] .sort-btn::after { opacity: 1; border-bottom-color: currentColor; margin-top: -4px; }
+  th[aria-sort="descending"] .sort-btn::after { opacity: 1; border-top-color: currentColor; margin-top: 4px; }
+  .sites .col-site {
+    position: sticky; left: 0; z-index: 1; min-width: 190px; max-width: 260px; padding-left: 12px;
+    background: var(--surface); text-align: left; box-shadow: inset -1px 0 0 var(--line-soft);
+  }
+  .sites thead .col-site { z-index: 3; padding-left: 4px; background: var(--th-bg); }
+  .sites thead .col-site .sort-btn { justify-content: flex-start; }
+  .site-name { display: block; padding: 4px 0; font-weight: 700; line-height: 1.35; color: var(--ink-strong); }
+  .site-total { display: block; padding: 4px 0; font-weight: 800; color: var(--ink-strong); }
+  .small-n { margin-left: 3px; color: var(--ink-2); }
+  .sites td.cell-n { padding: 0 10px; white-space: nowrap; }
+  .sites td.cell-dist { min-width: 140px; padding: 0 12px; }
+  .heat {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-width: 60px; height: 28px;
+    border: 0; border-radius: 5px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .heat:hover { box-shadow: inset 0 0 0 2px var(--ink-strong); }
+  /* 「任一異常」是總覽欄：只印數字不上色，旁邊的異常項數分布已經畫出這個比例 */
+  .rate-btn {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-width: 60px; height: 28px;
+    border: 0; border-radius: 5px; background: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-strong);
+  }
+  .rate-btn:hover { box-shadow: inset 0 0 0 2px var(--ink-strong); }
+  .sites tr.row-total > * { background: var(--fill-soft); border-bottom: 1px solid var(--th-line); }
+  .card-only { display: none; }   /* 只在卡片版（窄螢幕）出現的字，例如「收案 35 人」的「收案」「人」 */
+  .table-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }
+  .chart-note { margin-top: 14px; font-size: 12.5px; line-height: 1.6; }
+
+  /* ---------- 個案明細：點圖表下探的對話框（照參考儀表板的「個案明細」：1050px 寬、圓角 12px、半透明黑底） ---------- */
+  .drill {
+    width: 1050px; max-width: calc(100% - 38px); max-height: min(820px, calc(100% - 48px));
+    padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink-strong);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .26); overflow: hidden;
+  }
+  .drill[open] { display: flex; flex-direction: column; }   /* 只有打開時才排版，關著要維持 display: none */
+  .drill::backdrop { background: rgba(0, 0, 0, .38); }
+  .drill-head { display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 18px 14px; border-bottom: 1px solid var(--line-soft); }
+  .drill-head > div { min-width: 0; }
+  .drill-title { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.3; color: var(--ink-strong); }
+  .drill-sub { margin: 5px 0 0; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+  .drill-close {
+    flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -5px -8px 0 0; padding: 0;
+    border: 0; border-radius: 6px; background: none; font-size: 26px; line-height: 1; color: #666666;
+  }
+  .drill-close:hover { background: #F5F7F9; color: var(--ink-strong); }
+  .drill-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 18px; }
+  .drill-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .drill-chip { padding: 2px 9px; border-radius: 999px; background: var(--primary-soft); font-size: 12px; line-height: 18px; color: var(--ink-2); white-space: nowrap; }
+  .drill-chip b { font-weight: 700; color: var(--primary-ink); }
+  .drill-count { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .drill-count b { font-size: 15px; color: var(--ink-strong); }
+  .drill-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  .drill .empty { margin: 4px 18px 18px; }
+
+  .cases { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; color: var(--ink); }
+  .cases th { position: sticky; top: 0; z-index: 1; padding: 0; text-align: left; }   /* 表格在對話框裡捲動時，表頭固定 */
+  .cases th .sort-btn { justify-content: flex-start; min-height: 38px; padding: 6px 10px; }
+  .cases th.plain { padding: 8px 10px; }
+  .cases td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  .cases th:first-child .sort-btn, .cases td:first-child { padding-left: 18px; }   /* 跟對話框標題對齊 */
+  .cases th:last-child .sort-btn, .cases td:last-child { padding-right: 18px; }
+  .cases tbody tr:last-child > td { border-bottom: 0; }
+  .cases tbody tr:hover > td { background: var(--fill-soft); }
+  .cases .c-count { width: 64px; text-align: right; }
+  .cases th.c-count .sort-btn { justify-content: flex-end; }
+  .tag-chip {
+    display: inline-block; margin: 1px 6px 1px 0; padding: 0 8px; border: 1px solid #CFE2F8; border-radius: 999px;
+    background: #F3F8FE; font-size: 12px; line-height: 20px; color: var(--ink); white-space: nowrap;
+  }
+  .tag-chip.is-hit { border-color: var(--primary); font-weight: 700; color: var(--ink-strong); }   /* 點進來的那個標籤 */
+
+  /* ---------- 圖表的表格檢視 ---------- */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+  .data-table th, .data-table td { padding: 8px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+  .data-table tbody th { font-weight: 700; color: var(--ink-strong); }
+  .data-table .num { text-align: right; }
+  .data-table + .sub-title { margin-top: 18px; }
+  /* 可下探的列：滑鼠點整列都算；鍵盤與螢幕閱讀器用第一欄的按鈕 */
+  .data-table .pick-row { cursor: pointer; }
+  .data-table .pick-row:hover > *, .data-table .pick-row:focus-within > * { background: rgba(33, 143, 238, .06); }
+  .row-pick { display: block; width: 100%; padding: 0; border: 0; background: none; font-weight: inherit; line-height: inherit; text-align: left; }
+
+  /* ---------- 年齡與性別分布：每格兩個圓餅圖（年齡層、性別），旁邊列出各區塊的人數與比例 ---------- */
+  .demo-intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 2px 2px 8px; }   /* 標題和說明排一行，省高度 */
+  .demo-intro .card-sub { margin: 0; }
+  .demo-grid { --donut: 100px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .demo-cell {
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden; container-type: inline-size;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .demo-list { max-width: 300px; }   /* 格子很寬時（平板一欄）清單不要拉滿，數字才不會離名稱很遠 */
+  /* 格子夠寬（手機橫放、小平板一欄）：年齡、性別兩列並排，頁面短一半。一頁一畫面的四欄格子最寬約 410px，不會進來 */
+  @container (min-width: 570px) {
+    .demo-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 12px; }
+    .demo-row { --donut: 76px; gap: 8px; }   /* 容器查詢只能改格子裡面的元素，圓餅圖大小在這裡蓋掉 */
+    .demo-item { gap: 6px; padding: 2px 4px; }
+  }
+  .demo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 7px 12px; background: var(--th-bg); border-bottom: 1px solid var(--line-soft); }
+  .demo-head h3 { margin: 0; min-width: 0; font-size: 14px; font-weight: 700; color: var(--ink-strong); }
+  .demo-ref { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .demo-n { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .demo-n b { font-size: 14px; color: var(--ink-strong); }
+  .demo-body { display: grid; gap: 6px; padding: 8px 12px 10px; }
+  .demo-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .donut-wrap { position: relative; flex: none; width: var(--donut); height: var(--donut); }
+  .donut { display: block; width: 100%; height: 100%; }
+  .donut .slice { stroke: var(--surface); stroke-width: 2px; vector-effect: non-scaling-stroke; cursor: pointer; transition: opacity .15s ease; }
+  .donut.has-hot .slice:not(.is-hot) { opacity: .3; }   /* 移到某一塊或清單的某一項：其他區塊淡掉 */
+  .donut-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--ink); pointer-events: none; }
+  .demo-list { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; }
+  .demo-item {
+    display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 38px; align-items: center; gap: 8px; width: 100%; min-height: 24px;
+    padding: 2px 6px; border: 0; border-radius: 5px; background: none; font-size: 13px; line-height: 1.3; text-align: left; color: var(--ink);
+  }
+  .demo-item:hover, .demo-item.is-hot { background: rgba(33, 143, 238, .06); }
+  .demo-label { min-width: 0; overflow-wrap: anywhere; }
+  .demo-count, .demo-pct { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .demo-pct { font-weight: 700; color: var(--ink-strong); }
+  .demo-empty { display: grid; place-items: center; flex: 1 1 auto; min-height: 120px; margin: 10px 12px 12px; border-radius: 6px; background: var(--fill-soft); font-size: 13px; color: var(--ink-2); }
+
+  /* ---------- 說明 ---------- */
+  .note-body { font-size: 13px; }
+  .note-body ul { margin: 0 0 10px; padding-left: 20px; }
+  .note-body li + li { margin-top: 4px; }
+  .note-body code {
+    padding: 0 4px; border-radius: 4px; background: var(--th-bg); font-size: 12.5px; color: var(--ink);
+    font-family: Consolas, Menlo, "Microsoft JhengHei", "Noto Sans TC", monospace;   /* 中文不要掉到預設的細明體 */
+  }
+  .def-table { width: 100%; margin-bottom: 14px; border-collapse: collapse; color: var(--ink); }
+  .def-table th, .def-table td { padding: 8px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+  .def-table tbody th { font-weight: 700; color: var(--ink-strong); white-space: nowrap; }
+  .footer-line { margin: 4px 0 0; text-align: center; font-size: 12px; color: var(--ink-2); }
+
+  /* ---------- 提示框 ---------- */
+  .tooltip {
+    position: fixed; left: 0; top: 0; z-index: 100; max-width: 280px; padding: 8px 10px; pointer-events: none;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(16, 24, 40, .12);
+    font-size: 12.5px; line-height: 1.45;
+  }
+  .tip-value { font-size: 15px; font-weight: 700; color: var(--ink-strong); }
+  .tip-title { font-weight: 700; color: var(--ink); }
+  .tip-line { color: var(--ink-2); }
+  .tip-hint { margin-top: 4px; font-size: 12px; color: var(--primary-ink); }
+
+  /* ---------- 螢幕寬度 ---------- */
+  @media (min-width: 900px) {
+    .masthead { position: relative; }
+    .status { position: absolute; right: 0; bottom: 4px; margin: 0; max-width: calc(50% - 200px); }
+  }
+  @media (min-width: 1500px) {
+    .dashboard { width: min(1680px, calc(100% - 64px)); padding-top: 16px; }
+    .brand { min-height: 92px; }
+    .logo { width: 72px; height: 72px; }
+    .brand-title h1 { font-size: 28px; }
+    .brand-title p { font-size: 14px; }
+  }
+  @media (max-width: 1199px) {
+    .dashboard { width: calc(100% - 28px); }
+    .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 1080px) {
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* 照護據點表要約 900px 寬：比這窄（平板直放、手機）改成一個據點一張卡片，不用在表格裡左右捲。
+     卡片：據點名稱＋收案人數／任一異常＋異常項數分布／六個標籤的比例色塊（一樣可點、可下探）；表頭的排序按鈕排成一列 */
+  @media (max-width: 999px) {
+    .table-scroll { overflow: visible; border: 0; border-radius: 0; }
+    .sites { display: block; min-width: 0; }
+    .sites thead { display: block; margin: 0 0 10px; }
+    .sites tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+    .sites tbody tr {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: 8px 4px;
+      padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+    }
+    .sites tbody tr.row-total { background: var(--fill-soft); }
+    .sites tbody th, .sites tbody td, .sites tr.row-total > * { display: block; padding: 0; border: 0; background: none; text-align: left; }
+    .sites tbody .col-site { position: static; grid-area: 1 / 1 / 2 / 5; min-width: 0; max-width: none; padding: 0; box-shadow: none; }
+    .site-name, .site-total { padding: 0; }
+    .sites td.cell-n { grid-area: 1 / 5 / 2 / 7; padding: 0; text-align: right; font-size: 12.5px; color: var(--ink-2); }
+    .sites .card-only { display: inline; }
+    .sites .n-val { font-size: 14px; font-weight: 700; color: var(--ink-strong); }
+    .sites td.cell-any, .sites td.cell-dist { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; }
+    .sites td.cell-any { grid-area: 2 / 1 / 3 / 4; }   /* 「任一異常 47%」要約 100px：320px 寬時兩格放不下，會蓋到旁邊 */
+    .sites td.cell-dist { grid-area: 2 / 4 / 3 / 7; }
+    .sites td.cell-any::before { content: "任一異常"; }
+    .sites td.cell-dist::before { content: "異常項數"; }
+    .sites td.cell-any::before, .sites td.cell-dist::before { flex: none; font-size: 12px; color: var(--ink-2); }
+    .sites .rate-btn { width: auto; min-width: 44px; height: 30px; padding: 0 8px; box-shadow: inset 0 0 0 1px var(--line-field); }
+    .sites .segbar-thin { min-width: 0; }
+    .sites td.cell-tag { grid-row: 3; }
+    .sites .heat { flex-direction: column; gap: 1px; min-width: 0; height: auto; min-height: 42px; padding: 4px 2px; line-height: 1.2; }
+    .sites .heat::before { content: attr(data-label); font-size: 12px; font-weight: 400; }
+    /* 排序：表頭那一列改成一排圓角按鈕（個案明細的卡片版也一樣，見 ≤760px） */
+    .sites thead tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sites thead tr::before { content: "排序"; margin-right: 2px; font-size: 12.5px; color: var(--ink-2); }
+    .sites thead th, .sites thead .col-site { position: static; display: block; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+    .sites thead .sort-btn, .sites thead .col-site .sort-btn {
+      justify-content: center; width: auto; min-height: var(--chip-h, 34px); padding: 3px 11px;
+      border: 1px solid var(--line-field); border-radius: 999px; background: var(--surface); font-size: 12.5px;
+    }
+    .sites thead th[aria-sort] .sort-btn { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+  }
+
+  /* 一頁一個畫面：夠大的螢幕（1920×1080 一定符合）整個儀表板剛好是視窗高度，頁面本身不捲；
+     長表格在卡片裡捲（表頭固定），總覽的圖表拉高填滿。螢幕不夠高時照一般網頁往下捲 */
+  @media (min-width: 1200px) and (min-height: 860px) {
+    .dashboard { display: flex; flex-direction: column; height: 100vh; padding-bottom: 16px; }
+    .masthead, .tabs, .filters { flex: none; }
+    .page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .tab-panel { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0 -4px -4px; padding: 0 4px 4px; }
+    #panel-overview .grid-2 { flex: 1 0 auto; margin-bottom: 0; }
+    #panel-overview .card { display: flex; flex-direction: column; }
+    .chart-body { display: flex; flex-direction: column; flex: 1 1 auto; }
+    .chart-body > .hbar { display: flex; flex-direction: column; flex: 1 1 auto; }
+    .chart-body .hbar-plot { display: flex; flex-direction: column; flex: 1 1 auto; }
+    .chart-body .hbar-row { flex: 1 0 38px; }
+    .chart-body .hbar-track { height: 20px; }   /* 列拉高後長條加粗一點（上限 24px，其餘留白） */
+    /* 表格卡片照內容高度，放不下時才縮到視窗內、表格在卡片裡捲 */
+    .card-fill { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+    .fill-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .fill-body > .table-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; }
+    .fill-body > .table-note { flex: none; }
+  }
+  /* 年齡與性別分布 */
+  @media (min-width: 1200px) and (max-width: 1439px) {   /* 四欄的格子比較窄：圓餅圖縮小、清單排緊，數字才不會擠到換行 */
+    .demo-grid { --donut: 72px; }
+    .demo-row { gap: 10px; }
+    .demo-item { grid-template-columns: 10px minmax(0, 1fr) auto 32px; gap: 6px; padding: 2px 4px; }
+  }
+  @media (min-width: 1440px) and (min-height: 860px) and (max-height: 899px) {   /* 矮一點的一頁一畫面（1536×864 筆電）：年齡多一列「未註明」也裝得下 */
+    .demo-grid { --donut: 84px; }
+  }
+  @media (min-width: 1600px) and (min-height: 1000px) {   /* 寬又高（1920×1080）：圓餅圖放大，兩列格子仍在一個畫面內 */
+    .demo-grid { --donut: 132px; }
+  }
+
+  /* 手機、平板：頁籤改成置頂的「頁面」下拉選單（同參考儀表板） */
+  @media (max-width: 899px) {
+    .tabs { display: none; }
+    .nav-select {
+      display: block; position: sticky; top: 0; z-index: 60; margin: 0 0 6px; padding: 6px 0 9px;
+      background: #FFFFFF; box-shadow: 0 6px 10px -8px rgba(15, 30, 50, .35);
+    }
+    .nav-select-field { position: relative; }
+    .nav-select-tag {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding-right: 10px; border-right: 1px solid #D6D6D6;
+      font-size: 12px; font-weight: 700; line-height: 1; color: #666666; pointer-events: none;
+    }
+    .nav-select select {
+      display: block; width: 100%; height: 46px; margin: 0; padding: 0 42px 0 62px; border: 1.5px solid #222222; border-radius: 12px;
+      background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 8'%3E%3Cpath d='M1.5 1.5l5 5 5-5' fill='none' stroke='%23222' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center / 13px 8px;
+      font-size: 16px; font-weight: 700; color: #222222; -webkit-appearance: none; appearance: none;   /* ≥16px：iOS 聚焦時不會放大整頁 */
+    }
+  }
+  @media (max-width: 760px) {
+    .dashboard { width: calc(100% - 24px); padding-bottom: 28px; }
+    .filters { flex-direction: column; align-items: stretch; padding: 10px; }
+    .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field-site { grid-column: 1 / -1; }
+    .select, .field-site .select { width: 100%; min-width: 0; }
+    .filter-actions { justify-content: space-between; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; padding-top: 18px; }
+    .kpi-label { font-size: 14px; }
+    .kpi-value { margin-top: 10px; font-size: 40px; }
+    .kpi-sub { margin-top: 8px; font-size: 12.5px; }
+    .card { padding: 14px 12px; }
+    .demo-grid { --donut: 88px; grid-template-columns: minmax(0, 1fr); }
+    /* 標籤欄要放得下「認知功能異常」（13px 六個字 78px），不然會斷成「認知功能異／常」；數值最寬 78px＋6px 間距 */
+    .hbar { --label-w: 88px; --value-w: 88px; }
+    .hbar.hbar-wide { --label-w: 100px; }
+    .hbar-label { padding-right: 6px; font-size: 13px; }
+
+    /* 個案明細：對話框佔滿整個畫面（同參考儀表板），表格改成一位一張；開著時背後的頁面不跟著捲 */
+    html:has(.drill[open]) { overflow: hidden; }
+    .drill { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0; }
+    .drill-head { padding: 12px 8px 12px 14px; }
+    .drill-close { width: 40px; height: 40px; margin: -4px 0 0; }
+    .drill-bar { padding: 10px 14px; }
+    .drill .empty { margin: 4px 14px 14px; }
+    .cases, .cases tbody, .cases tr, .cases td { display: block; width: auto; }
+    /* 排序：表頭改成一排圓角按鈕（同照護據點卡片），「異常標籤」不能排序就不列 */
+    .cases thead { display: block; }
+    .cases thead tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 10px; }
+    .cases thead tr::before { content: "排序"; margin-right: 2px; font-size: 12.5px; color: var(--ink-2); }
+    .cases th { position: static; display: block; padding: 0; border: 0; background: none; }
+    .cases th.plain { display: none; }
+    .cases th .sort-btn, .cases th:first-child .sort-btn, .cases th:last-child .sort-btn, .cases th.c-count .sort-btn {
+      justify-content: center; width: auto; min-height: var(--chip-h, 34px); padding: 3px 11px;
+      border: 1px solid var(--line-field); border-radius: 999px; background: var(--surface); font-size: 12.5px;
+    }
+    .cases th[aria-sort] .sort-btn { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+    .cases tr { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+    .cases tbody tr:last-child { border-bottom: 0; }
+    .cases tbody tr:hover > td { background: none; }
+    .cases td, .cases td:first-child, .cases td:last-child { padding: 1px 0; border: 0; }
+    .cases td.c-gender, .cases td.c-age { display: inline-block; margin-right: 14px; }
+    .cases td.c-count { width: auto; text-align: left; }
+    .cases td[data-label]::before { content: attr(data-label) "　"; font-size: 12px; color: var(--ink-2); }
+
+    /* 資料定義表改成一個面向一塊：面向＋標籤名稱一行，條件在下面 */
+    .def-table thead { display: none; }
+    .def-table, .def-table tbody, .def-table tr, .def-table th, .def-table td { display: block; }
+    .def-table tr { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+    .def-table th, .def-table td { padding: 2px 0; border: 0; }
+    .def-table tbody th, .def-table td:nth-child(2) { display: inline-block; margin-right: 8px; }
+  }
+  @media (max-width: 600px) {
+    .dashboard { width: calc(100% - 20px); }
+    .brand { justify-content: flex-start; gap: 10px; min-height: 64px; }
+    .logo { width: 52px; height: 52px; }
+    .brand-title h1 { font-size: 17px; }
+    .brand-title p { margin-top: 4px; font-size: 12px; }
+  }
+  @media (max-width: 380px) {
+    .kpi-value { font-size: 34px; }
+    .hbar { --label-w: 88px; --value-w: 86px; }
+    .hbar.hbar-wide { --label-w: 88px; }
+    .hbar-axis span:nth-child(even) { visibility: hidden; }   /* 刻度字隔一個印一個（格線照留），不然會黏在一起 */
+    .demo-grid { --donut: 76px; }
+    .demo-row { gap: 10px; }
+    .demo-item { gap: 6px; padding: 2px 4px; }
+  }
+
+  /* 觸控螢幕（手機、平板）：按鈕、選單加高到好點的大小；選單字 16px，iPhone 點選單時才不會放大整頁。
+     ≥1200px 的一頁一畫面（例如 iPad Pro 橫放）維持原本大小，才裝得下 */
+  @media (pointer: coarse) and (max-width: 1199px) {
+    .select, .btn { height: 40px; font-size: 16px; }
+    .seg-toggle button { height: 36px; padding: 0 14px; }
+    .demo-item { min-height: 32px; }
+    .rate-btn, .heat { min-height: 32px; }
+    :root { --chip-h: 38px; }   /* 卡片版的排序按鈕（照護據點、個案明細）；用變數才不會被第一顆、最後一顆的規則蓋掉 */
+  }
+  /* 矮的螢幕（手機橫放）：頁面選單不黏在上面、個案明細佔滿畫面，內容才看得到幾列 */
+  @media (max-width: 899px) and (max-height: 500px) {
+    .nav-select { position: static; box-shadow: none; }
+  }
+  @media (max-height: 500px) {
+    html:has(.drill[open]) { overflow: hidden; }
+    .drill { width: 100%; height: 100%; max-width: 100%; max-height: 100%; border-radius: 0; }
+    .drill-head { padding: 10px 8px 8px 14px; }
+    .drill-close { width: 40px; height: 40px; margin: -4px 0 0; }
+    .drill-bar { padding: 6px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- 頁首＋狀態列包在一起：≥900px 狀態列疊在頁首右下角，要以這一塊為定位基準（.dashboard 在一頁一畫面時是 flex，不能當基準） -->
+  <div class="masthead">
+    <header class="brand">
+      <div class="logo"><img src="../logo.png" alt="高雄醫學大學附設中和紀念醫院" width="64" height="64"></div>
+      <div class="brand-title">
+        <h1>國衛院－高醫高齡健康計畫</h1>
+        <p>ICOPE 六大功能異常儀表板</p>
+      </div>
+    </header>
+
+    <!-- 狀態列：資料時間、收案群組（#155475 在平台上的名稱）、資料種類（虛構／去識別化）；資料時間與資料種類由 setData 填入 -->
+    <div class="status">
+      <span>資料時間 <b id="as-of">—</b></span>
+      <span><b>2026收案群</b></span>
+      <span class="pill" id="data-pill" hidden></span>
+    </div>
+  </div>
+
+  <!-- 頁籤（同參考儀表板）：一頁一個 1920×1080 裝得下的畫面，多的內容用頁籤切。≤899px 改成下拉選單。
+       個案不另開一頁：點圖表下探，在「個案明細」對話框裡列出（#drill） -->
+  <nav class="tabs" role="tablist" aria-label="儀表板頁面">
+    <button type="button" class="tab active" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">六大異常總覽</button>
+    <button type="button" class="tab" role="tab" id="tab-sites" data-tab="sites" aria-controls="panel-sites" aria-selected="false" tabindex="-1">照護據點分析</button>
+    <button type="button" class="tab" role="tab" id="tab-age-gender" data-tab="age-gender" aria-controls="panel-age-gender" aria-selected="false" tabindex="-1">年齡與性別分布</button>
+    <button type="button" class="tab" role="tab" id="tab-notes" data-tab="notes" aria-controls="panel-notes" aria-selected="false" tabindex="-1">資料說明</button>
+  </nav>
+  <div class="nav-select">
+    <div class="nav-select-field">
+      <span class="nav-select-tag" aria-hidden="true">頁面</span>
+      <select id="nav-select" aria-label="切換頁面"></select>
+    </div>
+  </div>
+
+  <main class="page">
+    <form class="filters" id="filters" aria-label="篩選條件">
+      <div class="filter-fields">
+        <label class="field field-site"><span>照護據點</span><select class="select" id="f-site"></select></label>
+        <label class="field"><span>性別</span><select class="select" id="f-gender"></select></label>
+        <label class="field"><span>年齡層</span><select class="select" id="f-age"></select></label>
+      </div>
+      <div class="filter-actions">
+        <p class="filters-count" id="f-count" aria-live="polite"></p>
+        <button type="button" class="btn" id="f-reset">重設篩選</button>
+      </div>
+    </form>
+
+    <!-- 頁籤 1：六大異常總覽 -->
+    <section class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <ul class="kpis" id="kpis" aria-label="重點數字"></ul>
+
+      <div class="grid-2">
+        <section class="card" id="card-tags" aria-labelledby="h-tags">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="h-tags">六大異常標籤</h2>
+              <p class="card-sub">各標籤的人數與占收案比例。點長條或表格的列可查看那些個案。</p>
+            </div>
+            <div class="seg-toggle" role="group" aria-label="六大異常標籤的檢視方式" data-view="tags">
+              <button type="button" data-mode="chart">圖表</button><button type="button" data-mode="table">表格</button>
+            </div>
+          </div>
+          <div class="chart-body" id="tags-body"></div>
+        </section>
+
+        <section class="card" id="card-combo" aria-labelledby="h-combo">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="h-combo">異常項數與常見組合</h2>
+              <p class="card-sub">每位個案有幾項異常標籤；有 2 項以上時，最常一起出現的是哪幾項。點色塊、長條或表格的列可查看那些個案。</p>
+            </div>
+            <div class="seg-toggle" role="group" aria-label="異常項數與常見組合的檢視方式" data-view="combo">
+              <button type="button" data-mode="chart">圖表</button><button type="button" data-mode="table">表格</button>
+            </div>
+          </div>
+          <div class="chart-body" id="combo-body"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- 頁籤 2：照護據點分析 -->
+    <section class="tab-panel" id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
+      <section class="card card-fill" id="card-sites" aria-labelledby="h-sites">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="h-sites">照護據點 × 六大異常</h2>
+            <p class="card-sub">照護據點＝收案個案所屬的其他共照群組。表格列出全部據點，套用上方的性別、年齡層篩選；點比例格可查看那些個案。</p>
+          </div>
+          <div class="legend-row" id="sites-legend"></div>
+        </div>
+        <div class="fill-body" id="sites-body"></div>
+      </section>
+    </section>
+
+    <!-- 頁籤 3：年齡與性別分布（全體收案、有異常標籤、六個標籤各一格；這一頁只用照護據點篩選） -->
+    <section class="tab-panel" id="panel-age-gender" role="tabpanel" aria-labelledby="tab-age-gender" hidden>
+      <div class="demo-intro">
+        <h2 class="card-title">六大異常的年齡與性別分布</h2>
+        <p class="card-sub">每一格是該異常標籤個案的年齡層與性別組成，比例的分母是該格人數；第一格全體收案可當對照。點圓餅圖的區塊或旁邊的數字可查看那些個案。</p>
+      </div>
+      <div id="demo-body"></div>
+    </section>
+
+    <!-- 頁籤 4：資料說明 -->
+    <section class="tab-panel" id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+      <section class="card" aria-labelledby="h-defs">
+        <div class="card-head">
+          <div><h2 class="card-title" id="h-defs">資料定義與計算方式</h2></div>
+        </div>
+        <div class="note-body">
+          <table class="def-table">
+            <caption class="sr-only">六大異常標籤的判定條件</caption>
+            <thead><tr><th scope="col">面向</th><th scope="col">平台標籤名稱</th><th scope="col">上標籤的條件（2026 ICOPE 標籤補登規格）</th></tr></thead>
+            <tbody id="def-body"></tbody>
+          </table>
+          <ul>
+            <li><b>收案人數</b>：共照群組「2026收案群」的成員數（依篩選條件）。</li>
+            <li><b>有異常標籤</b>：身上有六大異常標籤任一項的個案。「2026多重用藥」「2026社會支持問題」等其他標籤不計入。</li>
+            <li>標籤是<b>複評確認後</b>的最終判定（視力、聽力沒有專項複評，依初評判定）。初評異常但複評還沒完成的個案不會有標籤，所以<b>沒有標籤不等於功能正常</b>，也可能尚未評估或正在等複評。</li>
+            <li><b>照護據點</b>：個案所屬的其他共照群組（不含「2026收案群」本身）。同時屬於多個據點的個案在各據點都計入，所以各據點人數加總可能大於收案人數；沒有其他群組的個案歸在「未加入其他群組」。</li>
+            <li>比例的分母是該範圍（全體、單一據點或篩選後）的收案人數。收案未滿 10 人的據點加註 †，比例容易受個別個案影響，僅供參考。</li>
+            <li><b>年齡</b>：以資料時間計算的足歲；性別、年齡取自個案資料。</li>
+            <li><b>年齡與性別分布</b>：比例的分母是該格（全體收案、有異常標籤或該標籤）的人數，不是收案人數；這一頁只套用照護據點篩選。</li>
+            <li><b>個案明細</b>：點圖表的長條、色塊、圓餅圖的區塊、表格檢視的列，或據點表的比例格，會列出那些個案，條件與點的那一格相同。資料已去識別化，不含姓名。</li>
+          </ul>
+        </div>
+      </section>
+      <p class="footer-line" id="data-footer"></p>
+    </section>
+  </main>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<!-- 個案明細：點圖表（標籤長條、異常項數色塊、常見組合、表格檢視的列、據點表的比例格、年齡與性別的圓餅圖）下探，照參考儀表板的「個案明細」對話框。
+     內容由 renderDrill() 填；×、Esc、點對話框外面都會關，關掉後焦點回到點進來的那一格 -->
+<dialog class="drill" id="drill" aria-labelledby="drill-title" aria-describedby="drill-sub">
+  <div class="drill-head">
+    <div>
+      <h2 class="drill-title" id="drill-title">個案明細</h2>
+      <p class="drill-sub" id="drill-sub"></p>
+    </div>
+    <button type="button" class="drill-close" id="drill-close" aria-label="關閉">×</button>
+  </div>
+  <div class="drill-bar">
+    <div class="drill-chips" id="drill-chips"></div>
+    <p class="drill-count" id="drill-count"></p>
+  </div>
+  <div class="drill-scroll" id="drill-body"></div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =================================================================
+   * 1. 設定：對應 mPHR 平台的實際值（標籤規則照 2026 ICOPE 標籤補登規格）
+   * ================================================================= */
+
+  /** 收案共照群組：NKAG 的 ICOPE 收案群組。畫面上一律寫平台上的名稱、不寫 id（狀態列與資料說明頁的 HTML 也寫這個名稱） */
+  const CASE_GROUP_ID = 155475;
+  const CASE_GROUP_NAME = "2026收案群";
+
+  /** 資料檔（相對路徑，格式見第 2 節） */
+  const DATA_URL = "../data/data.json";   // 資料與院徽放在 repo 根目錄，各版本共用
+
+  /** 個案的其他共照群組裡，不算照護據點的群組 id（例如行政或推播用的群組）。目前沒有。 */
+  const EXCLUDED_GROUP_IDS = [];
+
+  /**
+   * ICOPE 六大異常標籤（type 0 通用標籤）。比對個案身上的 labels 一律用 name；
+   * id 是正式機 NKAG 的值，只當參考。順序就是畫面上的順序。
+   */
+  const TAGS = [
+    { key: "cognition", name: "2026認知功能異常", label: "認知功能異常", short: "認知", id: 1880,
+      rule: "初評認知功能異常（定向力或記憶任一題答錯），且複評 AD8 有 2 題以上答「是」或 BHT 總分 ≤ 9" },
+    { key: "mobility", name: "2026行動功能異常", label: "行動功能異常", short: "行動", id: 1879,
+      rule: "初評行動功能異常（起站測試超過 12 秒），且複評 SPPB 總分 ≤ 9" },
+    { key: "nutrition", name: "2026營養不良", label: "營養不良", short: "營養", id: 1878,
+      rule: "初評營養異常（體重減輕或食慾不振），且複評 MNA-SF 總分 ≤ 11" },
+    { key: "vision", name: "2026視力障礙", label: "視力障礙", short: "視力", id: 1877,
+      rule: "初評視力異常（沒有專項複評，依初評判定）" },
+    { key: "hearing", name: "2026聽力障礙", label: "聽力障礙", short: "聽力", id: 1876,
+      rule: "初評聽力異常（沒有專項複評，依初評判定）" },
+    { key: "depression", name: "2026憂鬱", label: "憂鬱", short: "憂鬱", id: 1875,
+      rule: "初評憂鬱異常（情緒低落或失去興趣），且複評 GDS-15 總分 ≥ 8" },
+  ];
+
+  const NO_SITE = "none";
+  const NO_SITE_LABEL = "未加入其他群組";
+  const SMALL_N = 10;        // 收案未滿這個人數的據點，比例加註 †
+  /** 頁籤（順序同畫面）。網址 #key 直接開該頁；個案沒有自己的頁籤，從圖表下探（個案明細對話框） */
+  const TAB_KEYS = ["overview", "sites", "age-gender", "notes"];
+  /**
+   * 各頁看得到、會套用的篩選欄；看不到的篩選在那一頁不算。
+   * 照護據點分析本來就列出全部據點，不用據點篩選（使用者指定）；年齡與性別分布本身就拆性別與年齡層，只用據點篩選；
+   * 資料說明不受篩選影響。
+   */
+  const TAB_FILTERS = { overview: ["site", "gender", "age"], sites: ["gender", "age"], "age-gender": ["site"], notes: [] };
+  /** 性別或年齡沒有資料（圓餅圖的「未註明」區塊與它的個案明細用） */
+  const UNKNOWN = "?";
+  const GENDERS = [{ key: "M", label: "男", color: "var(--sex-m)" }, { key: "F", label: "女", color: "var(--sex-f)" }];
+  const AGE_BANDS = [
+    { key: "u65", label: "未滿 65 歲", min: 0, max: 64, color: "var(--age-1)" },
+    { key: "65", label: "65–74 歲", min: 65, max: 74, color: "var(--age-2)" },
+    { key: "75", label: "75–84 歲", min: 75, max: 84, color: "var(--age-3)" },
+    { key: "85", label: "85 歲以上", min: 85, max: Infinity, color: "var(--age-4)" },
+  ];
+  /** 熱度表的比例分級：比例（%）≤ upTo 就落在那一級。顏色見 CSS 的 [data-bin]，4 級以上用白字 */
+  const HEAT_BINS = [
+    { upTo: 0, label: "0%" },
+    { upTo: 5, label: "5% 以下" },
+    { upTo: 10, label: "5–10%" },
+    { upTo: 20, label: "10–20%" },
+    { upTo: 30, label: "20–30%" },
+    { upTo: 40, label: "30–40%" },
+    { upTo: Infinity, label: "40% 以上" },
+  ];
+
+  /* =================================================================
+   * 2. 資料檔：data/data.json（去識別化）
+   *    repo 公開，這個檔會跟著網站公開：每位成員只放儀表板用得到的四欄（PUBLIC_FIELDS），其他一律不放。
+   *      { asOf, fictional, dataList: [成員…] }
+   *      asOf       資料時間（YYYY-MM-DD），age 是這天的足歲；沒寫就以今天計算，狀態列寫「未註明」
+   *      fictional  true＝虛構資料（狀態列寫「原型・虛構資料」）；真實資料不用寫
+   *      成員       gender（10＝男、20＝女）、age（足歲）、labels（只留六大異常，每個只要 name）、
+   *                 patientGroupList（patientGroupId、patientGroupName）
+   *    patientgroup/usersvitalsign 的原始回應還有姓名、caseGid、生日、身分證、電話、地址、生命徵象…：
+   *    匯出時先用 caseGid 去掉重複、用生日算好 age，再只留上面四欄、打亂順序。
+   *    caseGid 只留一段也不行：還是每人一個，拿得到完整 caseGid 的人一比對就知道是誰。
+   *    讀檔仍收原始回應的形狀（整份回應、多頁回應的陣列、dataList 陣列；沒有 age 就用 birthday 算、
+   *    有 caseGid 就拿來去重複），方便本機檢查，但多的欄位會在 console 警告（warnExtraFields）。
+   * ================================================================= */
+  const PUBLIC_FIELDS = ["gender", "age", "labels", "patientGroupList"];
+  /** JSON → 成員陣列：整份回應、多頁回應的陣列、dataList 陣列都收 */
+  function extractMembers(json) {
+    if (Array.isArray(json)) return json.flatMap(extractMembers);
+    if (json && typeof json === "object") {
+      if (Array.isArray(json.dataList)) return json.dataList;
+      if (json.data && typeof json.data === "object") return extractMembers(json.data);
+      if ("caseGid" in json || "patientGroupList" in json || "labels" in json) return [json];
+    }
+    return [];
+  }
+
+  /** 成員有 PUBLIC_FIELDS 以外的欄位、六大異常以外的標籤，就在 console 警告（只列欄位名稱，不印內容） */
+  function warnExtraFields(rawMembers) {
+    const tagNames = new Set(TAGS.map((t) => t.name));
+    const extra = new Set();
+    for (const m of rawMembers) {
+      if (!m || typeof m !== "object") continue;
+      for (const [key, value] of Object.entries(m)) {
+        const empty = value == null || value === "" || (Array.isArray(value) && !value.length);
+        if (!empty && !PUBLIC_FIELDS.includes(key)) extra.add(key);
+      }
+      for (const l of Array.isArray(m.labels) ? m.labels : []) {
+        if (!tagNames.has(String((l && l.name) || "").trim())) extra.add("六大異常以外的標籤");
+      }
+    }
+    if (!extra.size) return;
+    const list = [...extra];
+    const shown = list.length > 6 ? `${list.slice(0, 6).join("、")} 等 ${list.length} 項` : list.join("、");
+    console.warn(`data/data.json 有儀表板用不到的資料：${shown}。這個檔會跟著網站公開，請從檔案拿掉（格式見 index.html 第 2 節、README「資料」）。`);
+  }
+
+  /* =================================================================
+   * 3. 資料整理：API 形狀 → 儀表板用的個案
+   * ================================================================= */
+  const TAG_BY_NAME = new Map(TAGS.map((t) => [t.name, t]));
+  const TAG_BY_KEY = new Map(TAGS.map((t, i) => [t.key, Object.assign(t, { order: i })]));
+
+  const pad2 = (n) => String(n).padStart(2, "0");
+  function parseDate(text) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(text || ""));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  }
+  function showDate(d) { return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`; }
+  function ageOn(birthday, asOf) {
+    const b = parseDate(birthday);
+    if (!b || !asOf) return null;
+    let age = asOf.getFullYear() - b.getFullYear();
+    if (asOf.getMonth() < b.getMonth() || (asOf.getMonth() === b.getMonth() && asOf.getDate() < b.getDate())) age--;
+    return age >= 0 && age < 130 ? age : null;
+  }
+  /** 公開的檔給 age（asOf 當天的足歲）；沒有 age 才用 birthday 算（原始回應） */
+  function memberAge(m, asOf) {
+    if (typeof m.age === "number" && m.age >= 0 && m.age < 130) return Math.floor(m.age);
+    return ageOn(m.birthday, asOf);
+  }
+
+  /** usersvitalsign 的成員 → { gender, age, sites, tags }；姓名等其他欄位不讀 */
+  function normalize(rawMembers, asOf) {
+    const seen = new Set();
+    const members = [];
+    for (const m of rawMembers) {
+      if (!m || typeof m !== "object") continue;
+      const gid = String(m.caseGid ?? "");
+      if (gid && seen.has(gid)) continue;        // 原始回應多頁接起來時可能重複；公開的檔沒有 caseGid，匯出時就要去重複
+      if (gid) seen.add(gid);
+      const groups = Array.isArray(m.patientGroupList) ? m.patientGroupList : [];
+      const sites = [];
+      for (const g of groups) {
+        const id = Number(g && g.patientGroupId);
+        if (!id || id === CASE_GROUP_ID || EXCLUDED_GROUP_IDS.includes(id)) continue;
+        const key = String(id);
+        if (!sites.some((s) => s.key === key)) sites.push({ key, name: String(g.patientGroupName || `群組 ${id}`).trim() });
+      }
+      const tags = [];
+      for (const l of Array.isArray(m.labels) ? m.labels : []) {
+        const t = TAG_BY_NAME.get(String((l && l.name) || "").trim());
+        if (t && !tags.includes(t.key)) tags.push(t.key);
+      }
+      tags.sort((a, b) => TAG_BY_KEY.get(a).order - TAG_BY_KEY.get(b).order);
+      const gender = Number(m.gender);
+      members.push({
+        gender: gender === 10 ? "M" : gender === 20 ? "F" : "",
+        age: memberAge(m, asOf),
+        sites,
+        tags,
+      });
+    }
+    return members;
+  }
+
+  /* =================================================================
+   * 4. 狀態與篩選
+   * ================================================================= */
+  const freshState = () => ({ site: "all", gender: "all", age: "all" });
+  let state = freshState();
+  const ui = { tab: "overview", siteSort: { key: "n", dir: -1 }, view: { tags: "chart", combo: "chart" } };
+  let data = null;   // { asOf, asOfKnown, fictional, members, sites: Map(key → 名稱) }
+
+  const ageBand = (age) => (age == null ? null : AGE_BANDS.find((b) => age >= b.min && age <= b.max) || null);
+  /** key："all"、GENDERS 的 key 或 UNKNOWN */
+  const matchGender = (m, key) => key === "all" || (key === UNKNOWN ? !m.gender : m.gender === key);
+  /** key："all"、AGE_BANDS 的 key 或 UNKNOWN */
+  function matchAge(m, key) {
+    if (key === "all") return true;
+    const band = ageBand(m.age);
+    return key === UNKNOWN ? !band : Boolean(band) && band.key === key;
+  }
+  const genderLabel = (key) => (key === "all" ? "全部" : key === UNKNOWN ? "未註明" : GENDERS.find((g) => g.key === key).label);
+  const ageLabel = (key) => (key === "all" ? "全部" : key === UNKNOWN ? "未註明" : AGE_BANDS.find((b) => b.key === key).label);
+  /** 性別、年齡層篩選 */
+  const inBase = (m) => matchGender(m, state.gender) && matchAge(m, state.age);
+  function inSite(m, key = state.site) {
+    if (key === "all") return true;
+    if (key === NO_SITE) return m.sites.length === 0;
+    return m.sites.some((s) => s.key === key);
+  }
+  /** 這一頁看得到的篩選都符合（「符合 N 位」用；看不到的篩選不算，見 TAB_FILTERS） */
+  function passesVisible(m) {
+    const fields = TAB_FILTERS[ui.tab];
+    return (!fields.includes("site") || inSite(m))
+      && (!fields.includes("gender") || matchGender(m, state.gender))
+      && (!fields.includes("age") || matchAge(m, state.age));
+  }
+  function siteName(key) {
+    if (key === "all") return "全部據點";
+    if (key === NO_SITE) return NO_SITE_LABEL;
+    return data.sites.get(key) || `群組 ${key}`;
+  }
+
+  function stats(list) {
+    const tagCounts = Object.fromEntries(TAGS.map((t) => [t.key, 0]));
+    const dist = [0, 0, 0, 0];   // 0、1、2、3 項以上
+    for (const m of list) {
+      for (const k of m.tags) tagCounts[k]++;
+      dist[Math.min(m.tags.length, 3)]++;
+    }
+    const n = list.length;
+    return { n, tagCounts, dist, any: n - dist[0], multi: dist[2] + dist[3] };
+  }
+  const pct = (count, total) => (total ? (count * 100) / total : 0);
+  const fmtPct = (value, digits = 1) => `${value.toFixed(digits)}%`;
+  /** 整數比例，但有人的不印成 0%、不是全部的不印成 100% */
+  function shortPct(value) {
+    if (value > 0 && value < 0.5) return "<1%";
+    if (value < 100 && value >= 99.5) return ">99%";
+    return fmtPct(value, 0);
+  }
+  function heatBin(rate) {
+    if (rate <= 0) return 0;
+    for (let i = 1; i < HEAT_BINS.length; i++) if (rate <= HEAT_BINS[i].upTo) return i;
+    return HEAT_BINS.length - 1;
+  }
+  function distParts(dist) {
+    return [
+      { level: 0, label: "無異常標籤", count: dist[0], color: "var(--ord-0)", ink: "dark" },
+      { level: 1, label: "1 項", count: dist[1], color: "var(--ord-1)", ink: "dark" },
+      { level: 2, label: "2 項", count: dist[2], color: "var(--ord-2)", ink: "light" },
+      { level: 3, label: "3 項以上", count: dist[3], color: "var(--ord-3)", ink: "light" },
+    ];
+  }
+
+  /* =================================================================
+   * 5. 小工具：建元素（文字一律 textContent）、提示框
+   * ================================================================= */
+  const $ = (selector) => document.querySelector(selector);
+  function el(tag, props, children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (value == null || value === false) continue;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else if (key === "style") for (const [prop, v] of Object.entries(value)) node.style.setProperty(prop, v);
+      else if (key === "on") for (const [type, fn] of Object.entries(value)) node.addEventListener(type, fn);
+      else node.setAttribute(key, value === true ? "" : String(value));
+    }
+    for (const child of children || []) {
+      if (child == null || child === false) continue;
+      node.append(typeof child === "string" ? document.createTextNode(child) : child);
+    }
+    return node;
+  }
+  const emptyState = (text = "沒有符合條件的個案") => el("div", { class: "empty", text });
+  /** SVG 元素（圓餅圖用）：屬性都是程式算的數字或固定字，不放資料文字 */
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, String(value));
+    return node;
+  }
+
+  const tip = $("#tooltip");
+  let tipOwner = null;
+  function showTip(owner, info, point) {
+    tipOwner = owner;
+    tip.textContent = "";
+    if (info.value) tip.append(el("div", { class: "tip-value", text: info.value }));
+    if (info.title) tip.append(el("div", { class: "tip-title", text: info.title }));
+    for (const line of info.lines || []) tip.append(el("div", { class: "tip-line", text: line }));
+    if (info.hint) tip.append(el("div", { class: "tip-hint", text: info.hint }));
+    tip.hidden = false;
+    placeTip(point, owner);
+  }
+  function placeTip(point, owner) {
+    const gap = 12;
+    const box = tip.getBoundingClientRect();
+    let x;
+    let y;
+    if (point) {
+      x = point.x + 14;
+      y = point.y + 16;
+      if (x + box.width > innerWidth - gap) x = point.x - 14 - box.width;
+      if (y + box.height > innerHeight - gap) y = point.y - 16 - box.height;
+    } else {
+      const r = owner.getBoundingClientRect();
+      x = r.left + r.width / 2 - box.width / 2;
+      y = r.bottom + 8;
+      if (y + box.height > innerHeight - gap) y = r.top - 8 - box.height;
+    }
+    x = Math.max(gap, Math.min(x, innerWidth - gap - box.width));
+    y = Math.max(gap, y);
+    tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  function hideTip() { tip.hidden = true; tipOwner = null; }
+  /**
+   * 滑鼠移入、鍵盤聚焦都顯示同樣的內容；觸控只執行點選的動作（數字另有標示與表格檢視）。
+   * focusNode：拿到鍵盤焦點的元素跟滑鼠移入的不同時給（表格的列：移入整列、焦點在列裡的按鈕）
+   */
+  function bindTip(node, getInfo, focusNode = node) {
+    node.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") showTip(node, getInfo(), { x: e.clientX, y: e.clientY }); });
+    node.addEventListener("pointermove", (e) => { if (tipOwner === node) placeTip({ x: e.clientX, y: e.clientY }, node); });
+    node.addEventListener("pointerleave", () => { if (tipOwner === node) hideTip(); });
+    focusNode.addEventListener("focus", () => { if (focusNode.matches(":focus-visible")) showTip(focusNode, getInfo()); });
+    focusNode.addEventListener("blur", () => { if (tipOwner === focusNode) hideTip(); });
+  }
+
+  /* =================================================================
+   * 6. 圖表元件
+   * ================================================================= */
+  function niceMax(maxRate) { return [5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].find((v) => maxRate <= v) || 100; }
+  function tickValues(max) {
+    const step = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : 20;
+    const ticks = [];
+    for (let v = 0; v <= max + 1e-9; v += step) ticks.push(v);
+    return ticks;
+  }
+
+  /**
+   * 橫條圖：rows = [{ key, label, title, count, rate }]，長條長度＝比例。
+   * onPick 有給時每一列是按鈕，點選＝下探（onPick(row, 按鈕)）；data-fk＝`${fk}:${key}`，對話框關掉後焦點回到這裡。
+   */
+  function hbarChart(rows, { onPick = null, fk = "bar", denom = "收案", hint = "", wide = false } = {}) {
+    const max = niceMax(Math.max(0, ...rows.map((r) => r.rate)));
+    const ticks = tickValues(max);
+    const plot = el("div", { class: "hbar-plot" }, [
+      el("div", { class: "hbar-grid", "aria-hidden": "true" },
+        ticks.map((v) => el("span", { class: v === 0 ? "base" : null, style: { left: `${(v / max) * 100}%` } }))),
+    ]);
+    for (const r of rows) {
+      const width = (r.rate / max) * 100;
+      const row = el(onPick ? "button" : "div", {
+        class: "hbar-row",
+        type: onPick ? "button" : null,
+        tabindex: onPick ? null : "0",
+        role: onPick ? null : "img",
+        "aria-haspopup": onPick ? "dialog" : null,
+        "aria-label": `${r.title || r.label}：${r.count} 人，占${denom} ${fmtPct(r.rate)}`,
+        "data-fk": onPick ? `${fk}:${r.key}` : null,
+      }, [
+        el("span", { class: "hbar-label", text: r.label }),
+        el("span", { class: "hbar-track" }, [
+          el("span", { class: "hbar-bar", style: { width: r.count ? `max(2px, ${width}%)` : "0" } }),
+          el("span", { class: "hbar-value", style: { left: `${width}%` }, text: `${r.count} 人 · ${fmtPct(r.rate)}` }),
+        ]),
+      ]);
+      if (onPick) row.addEventListener("click", () => onPick(r, row));
+      bindTip(row, () => ({ value: `${r.count} 人`, title: r.title || r.label, lines: [`占${denom} ${fmtPct(r.rate)}`], hint }));
+      plot.append(row);
+    }
+    return el("div", { class: `hbar${wide ? " hbar-wide" : ""}` }, [
+      plot,
+      el("div", { class: "hbar-axis", "aria-hidden": "true" },
+        ticks.map((v) => el("span", { style: { left: `${(v / max) * 100}%` }, text: `${v}%` }))),
+    ]);
+  }
+
+  /** 一個整體拆成幾段：每段印比例（放得下才印），名稱看圖例。每段是按鈕，點選＝下探（onPick(段, 按鈕)） */
+  function tallSegbar(parts, total, onPick) {
+    const bar = el("div", { class: "segbar-tall" });
+    for (const p of parts) {
+      if (!p.count) continue;
+      const share = pct(p.count, total);
+      const seg = el("button", {
+        type: "button", class: `seg seg-${p.ink}`, "aria-haspopup": "dialog", "data-fk": `seg:${p.level}`,
+        "aria-label": `${p.level ? `異常項數 ${p.label}` : p.label}：${p.count} 人，占收案 ${fmtPct(share)}`,
+        style: { "flex-grow": String(p.count), background: p.color },
+        on: { click: () => onPick(p, seg) },
+      }, [el("span", { class: "seg-label", text: fmtPct(share, 0) })]);
+      bindTip(seg, () => ({ value: `${p.count} 人`, title: `異常項數：${p.label}`, lines: [`占收案 ${fmtPct(share)}`], hint: "點選查看這些個案" }));
+      bar.append(seg);
+    }
+    return bar;
+  }
+  /** 段內的比例放不下就不印（數字仍在提示框與表格檢視） */
+  function fitSegLabels() {
+    for (const label of document.querySelectorAll(".segbar-tall .seg-label")) {
+      label.hidden = false;
+      if (label.offsetWidth + 16 > label.parentElement.clientWidth) label.hidden = true;
+    }
+  }
+
+  function thinSegbar(row) {
+    const parts = distParts(row.dist);
+    const bar = el("div", {
+      class: "segbar-thin", tabindex: "0", role: "img",
+      "aria-label": `${row.name}的異常項數：${parts.map((p) => `${p.label} ${p.count} 人`).join("、")}`,
+    });
+    for (const p of parts) if (p.count) bar.append(el("span", { style: { "flex-grow": String(p.count), background: p.color } }));
+    bindTip(bar, () => ({
+      value: `2 項以上 ${row.multi} 人（${fmtPct(row.multiRate)}）`,
+      title: `${row.name}｜異常項數`,
+      lines: parts.map((p) => `${p.label}：${p.count} 人（${fmtPct(pct(p.count, row.n))}）`),
+    }));
+    return bar;
+  }
+
+  function legendList(items) {
+    return el("ul", { class: "legend" }, items.map((it) =>
+      el("li", null, [el("span", { class: "swatch", style: { background: it.color } }), it.label])));
+  }
+
+  /**
+   * 圓餅圖（甜甜圈，照參考儀表板）：parts = [{ key, color, count }]，從 12 點鐘方向順時針畫，區塊之間留 2px。
+   * 圖本身不給螢幕閱讀器（aria-hidden）：旁邊清單的每一項是按鈕、有完整的 aria-label，鍵盤也從那裡操作。
+   * 回傳 { wrap, donut, slices: Map(key → 區塊) }，讓清單把提示框、點選、互相標示接上去。
+   */
+  function donutChart(parts, total, centerText) {
+    const R = 48;       // 外半徑（viewBox 100×100）
+    const r = 31;       // 內半徑：環的粗細約外半徑的 1/3（同參考儀表板）
+    const at = (radius, angle) => `${(50 + radius * Math.sin(angle)).toFixed(3)} ${(50 - radius * Math.cos(angle)).toFixed(3)}`;
+    const donut = svgEl("svg", { class: "donut", viewBox: "0 0 100 100", "aria-hidden": "true", focusable: "false" });
+    const slices = new Map();
+    let start = 0;
+    for (const p of parts) {
+      if (!p.count) continue;
+      let d;
+      if (p.count >= total) {   // 只有一塊：整個環（外圈＋內圈，evenodd 挖空）
+        d = `M 50 ${50 - R} A ${R} ${R} 0 1 1 50 ${50 + R} A ${R} ${R} 0 1 1 50 ${50 - R} Z `
+          + `M 50 ${50 - r} A ${r} ${r} 0 1 0 50 ${50 + r} A ${r} ${r} 0 1 0 50 ${50 - r} Z`;
+      } else {
+        const end = start + (p.count / total) * Math.PI * 2;
+        const large = end - start > Math.PI ? 1 : 0;
+        d = `M ${at(R, start)} A ${R} ${R} 0 ${large} 1 ${at(R, end)} L ${at(r, end)} A ${r} ${r} 0 ${large} 0 ${at(r, start)} Z`;
+        start = end;
+      }
+      const slice = svgEl("path", { class: "slice", d, "fill-rule": "evenodd" });
+      slice.style.setProperty("fill", p.color);
+      donut.append(slice);
+      slices.set(p.key, slice);
+    }
+    const wrap = el("div", { class: "donut-wrap" }, [donut, el("span", { class: "donut-center", "aria-hidden": "true", text: centerText })]);
+    return { wrap, donut, slices };
+  }
+  /** 移到圓餅圖的某一塊、或清單的某一項（滑鼠或鍵盤焦點）：兩邊一起標示，其他區塊淡掉 */
+  function linkHot(donut, slice, item) {
+    const on = () => { donut.classList.add("has-hot"); if (slice) slice.classList.add("is-hot"); item.classList.add("is-hot"); };
+    const off = () => { donut.classList.remove("has-hot"); if (slice) slice.classList.remove("is-hot"); item.classList.remove("is-hot"); };
+    for (const node of [slice, item]) {
+      if (!node) continue;
+      node.addEventListener("pointerenter", on);
+      node.addEventListener("pointerleave", off);
+    }
+    item.addEventListener("focus", on);
+    item.addEventListener("blur", off);
+  }
+
+  /**
+   * 圖表的表格檢視：第一欄是列標題。pick 有給時每一列可下探，跟圖表一樣：
+   *   pick = { fk, name(列) → 提示框與 aria-label 用的名稱, open(列, 按鈕) }；列要有 key、count、rate。
+   *   第一欄放按鈕（鍵盤、螢幕閱讀器；data-fk＝`${fk}:${key}`，對話框關掉後焦點回到這裡），滑鼠點整列都算。
+   */
+  function dataTable(columns, rows, caption, pick = null) {
+    const bodyRow = (r) => {
+      const cells = columns.map((c, i) =>
+        el(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null, class: c.num ? "num" : null, text: String(r[c.key]) }));
+      const tr = el("tr", null, cells);
+      if (!pick) return tr;
+      const name = pick.name(r);
+      const button = el("button", {
+        type: "button", class: "row-pick", "aria-haspopup": "dialog", "data-fk": `${pick.fk}:${r.key}`,
+        "aria-label": `${name}：${r.count} 人，占收案 ${fmtPct(r.rate)}`,
+        text: String(r[columns[0].key]),
+        on: { click: () => pick.open(r, button) },
+      });
+      cells[0].replaceChildren(button);
+      tr.classList.add("pick-row");
+      // 點列裡按鈕以外的地方也算；拖曳選字不算
+      tr.addEventListener("click", (e) => { if (!e.target.closest("button") && !String(getSelection())) button.click(); });
+      bindTip(tr, () => ({ value: `${r.count} 人`, title: name, lines: [`占收案 ${fmtPct(r.rate)}`], hint: "點選查看這些個案" }), button);
+      return tr;
+    };
+    return el("table", { class: "data-table" }, [
+      caption ? el("caption", { class: "sr-only", text: caption }) : null,
+      el("thead", null, [el("tr", null, columns.map((c) => el("th", { scope: "col", class: c.num ? "num" : null, text: c.label })))]),
+      el("tbody", null, rows.map(bodyRow)),
+    ]);
+  }
+
+  /* =================================================================
+   * 7. 畫面
+   * ================================================================= */
+  function render() {
+    const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null;
+    hideTip();
+    const base = data.members.filter(inBase);    // 性別、年齡
+    const scoped = base.filter((m) => inSite(m)); // ＋照護據點
+    renderFilters(data.members.filter(passesVisible).length);
+    renderKpis(scoped);
+    renderTags(scoped);
+    renderCombo(scoped);
+    renderSites(base);
+    renderDemo(data.members.filter((m) => inSite(m)));   // 只套照護據點篩選
+    requestAnimationFrame(fitSegLabels);
+    if (focusKey) {
+      const target = document.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
+      if (target) target.focus({ preventScroll: true });
+    }
+  }
+
+  function buildSiteOptions() {
+    const select = $("#f-site");
+    select.textContent = "";
+    select.append(new Option("全部據點", "all"));
+    [...data.sites.entries()]
+      .sort((a, b) => a[1].localeCompare(b[1], "zh-Hant"))
+      .forEach(([key, name]) => select.append(new Option(name, key)));
+    if (data.members.some((m) => !m.sites.length)) select.append(new Option(NO_SITE_LABEL, NO_SITE));
+  }
+
+  function renderFilters(count) {
+    $("#f-site").value = state.site;
+    $("#f-gender").value = state.gender;
+    $("#f-age").value = state.age;
+    const box = $("#f-count");
+    box.textContent = "";
+    box.append("符合 ", el("b", { text: String(count) }), " 位");
+  }
+
+  function renderKpis(scoped) {
+    const s = stats(scoped);
+    const siteKeys = new Set();
+    let noSite = 0;
+    for (const m of scoped) {
+      if (m.sites.length) m.sites.forEach((x) => siteKeys.add(x.key));
+      else noSite++;
+    }
+    const share = (count) => (s.n ? `占收案 ${fmtPct(pct(count, s.n))}` : "—");
+    // 標籤寫成「…人數／…數」，大數字後面不加單位（同參考儀表板）；顏色依序 tone-1～4
+    const tiles = [
+      { label: "收案人數", value: s.n, sub: state.site === "all" ? CASE_GROUP_NAME : siteName(state.site) },
+      { label: "有異常標籤人數", value: s.any, sub: share(s.any) },
+      { label: "多重異常人數", value: s.multi, sub: s.n ? `2 項以上・${share(s.multi)}` : "2 項以上" },
+      { label: "照護據點數", value: siteKeys.size, sub: noSite ? `另有 ${noSite} 人未加入其他群組` : "每位個案都有所屬據點" },
+    ];
+    const list = $("#kpis");
+    list.textContent = "";
+    tiles.forEach((t, i) => {
+      list.append(el("li", { class: `kpi tone-${i + 1}` }, [
+        el("div", { class: "kpi-label", text: t.label }),
+        el("div", { class: "kpi-value", text: String(t.value) }),
+        el("div", { class: "kpi-sub", text: t.sub }),
+      ]));
+    });
+  }
+
+  function renderTags(scoped) {
+    const s = stats(scoped);
+    const body = $("#tags-body");
+    body.textContent = "";
+    if (!s.n) { body.append(emptyState()); return; }
+    const rows = TAGS.map((t) => ({ key: t.key, label: t.label, title: t.name, count: s.tagCounts[t.key], rate: pct(s.tagCounts[t.key], s.n) }));
+    const open = (r, node) => openDrill({ site: state.site, kind: "tag", value: r.key }, node);
+    if (ui.view.tags === "table") {
+      body.append(dataTable(
+        [{ key: "label", label: "異常標籤" }, { key: "title", label: "平台標籤名稱" }, { key: "count", label: "人數", num: true }, { key: "rateText", label: "占收案比例", num: true }],
+        rows.map((r) => ({ ...r, rateText: fmtPct(r.rate) })),
+        "六大異常標籤的人數與比例",
+        { fk: "tagrow", name: (r) => r.title, open },
+      ));
+    } else {
+      body.append(hbarChart(rows, { hint: "點選查看這些個案", onPick: open }));
+    }
+    const tagSum = TAGS.reduce((sum, t) => sum + s.tagCounts[t.key], 0);
+    if (tagSum > s.any) {
+      body.append(el("p", { class: "table-note chart-note", text:
+        `一位個案可能同時有多項標籤，所以各標籤人數加總（${tagSum} 人次）會多於有異常標籤的人數（${s.any} 人）。比例的分母都是收案人數（${s.n} 人）。` }));
+    }
+  }
+
+  function topCombos(list, total) {
+    const counts = new Map();
+    for (const m of list) if (m.tags.length >= 2) counts.set(m.tags.join("+"), (counts.get(m.tags.join("+")) || 0) + 1);
+    const byOrder = (a, b) => {
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        const d = TAG_BY_KEY.get(a[i]).order - TAG_BY_KEY.get(b[i]).order;
+        if (d) return d;
+      }
+      return a.length - b.length;
+    };
+    return [...counts.entries()]
+      .map(([key, count]) => {
+        const keys = key.split("+");
+        return {
+          key, keys, count, rate: pct(count, total),
+          label: keys.map((k) => TAG_BY_KEY.get(k).short).join("＋"),
+          title: keys.map((k) => TAG_BY_KEY.get(k).label).join("＋"),
+        };
+      })
+      .sort((a, b) => b.count - a.count || a.keys.length - b.keys.length || byOrder(a.keys, b.keys))
+      .slice(0, 6);
+  }
+
+  function renderCombo(scoped) {
+    const s = stats(scoped);
+    const body = $("#combo-body");
+    body.textContent = "";
+    if (!s.n) { body.append(emptyState()); return; }
+    const parts = distParts(s.dist);
+    const combos = topCombos(scoped, s.n);
+    const comboTitle = `最常見的多重異常組合（${s.multi} 位有 2 項以上，列前 6 名）`;
+    const openCount = (p, node) => openDrill({ site: state.site, kind: "count", value: p.level }, node);
+    const openCombo = (c, node) => openDrill({ site: state.site, kind: "combo", value: c.key }, node);
+    if (ui.view.combo === "table") {
+      body.append(
+        el("h3", { class: "sub-title", text: "異常項數分布" }),
+        dataTable([{ key: "label", label: "異常項數" }, { key: "count", label: "人數", num: true }, { key: "rateText", label: "占收案比例", num: true }],
+          parts.map((p) => ({ ...p, key: p.level, rate: pct(p.count, s.n), rateText: fmtPct(pct(p.count, s.n)) })), "異常項數分布",
+          { fk: "distrow", name: (p) => (p.level ? `異常項數 ${p.label}` : p.label), open: openCount }),
+        el("h3", { class: "sub-title", text: comboTitle }),
+        combos.length
+          ? dataTable([{ key: "title", label: "組合" }, { key: "count", label: "人數", num: true }, { key: "rateText", label: "占收案比例", num: true }],
+            combos.map((c) => ({ ...c, rateText: fmtPct(c.rate) })), "最常見的多重異常組合",
+            { fk: "comborow", name: (c) => c.title, open: openCombo })
+          : emptyState("沒有 2 項以上異常的個案"),
+      );
+      return;
+    }
+    body.append(
+      el("h3", { class: "sub-title", text: "異常項數分布" }),
+      tallSegbar(parts, s.n, openCount),
+      legendList(parts),
+      el("h3", { class: "sub-title sub-gap", text: comboTitle }),
+      combos.length
+        ? hbarChart(combos, { wide: true, fk: "combo", hint: "點選查看這些個案", onPick: openCombo })
+        : emptyState("沒有 2 項以上異常的個案"),
+    );
+  }
+
+  function renderSitesLegend() {
+    const box = $("#sites-legend");
+    box.append(
+      el("div", { class: "legend-group" }, [
+        el("span", { class: "legend-title", text: "各標籤比例" }),
+        el("div", { class: "scale", "aria-hidden": "true" }, HEAT_BINS.map((b, i) => el("span", { "data-bin": String(i), text: b.label }))),
+      ]),
+      el("div", { class: "legend-group" }, [
+        el("span", { class: "legend-title", text: "異常項數" }),
+        legendList(distParts([0, 0, 0, 0])),
+      ]),
+    );
+  }
+
+  function summarize(key, name, list) {
+    const s = stats(list);
+    return {
+      key, name, ...s,
+      anyRate: pct(s.any, s.n),
+      multiRate: pct(s.multi, s.n),
+      tagRate: Object.fromEntries(TAGS.map((t) => [t.key, pct(s.tagCounts[t.key], s.n)])),
+    };
+  }
+
+  /* ---------- 頁籤 ---------- */
+  function showTab(key, { focusTab = false } = {}) {
+    if (!TAB_KEYS.includes(key)) key = "overview";
+    ui.tab = key;
+    hideTip();
+    for (const tab of document.querySelectorAll(".tabs .tab")) {
+      const on = tab.dataset.tab === key;
+      tab.classList.toggle("active", on);
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focusTab) tab.focus();
+    }
+    for (const panel of document.querySelectorAll(".tab-panel")) panel.hidden = panel.id !== `panel-${key}`;
+    $("#nav-select").value = key;
+    const fields = TAB_FILTERS[key];
+    $("#filters").hidden = !fields.length;   // 資料說明不受篩選影響
+    for (const name of ["site", "gender", "age"]) $(`#f-${name}`).closest(".field").hidden = !fields.includes(name);
+    if (location.hash.slice(1) !== key) {
+      try { history.replaceState(null, "", key === "overview" ? location.pathname + location.search : `#${key}`); } catch { /* file:// 有些瀏覽器不給改 */ }
+    }
+    render();   // 「符合 N 位」依這一頁看得到的篩選重算；隱藏中的頁量不到寬度，分段長條的字也要切過來再排
+    scrollToTabs();
+  }
+  /** 頁面往下捲過頁籤時，切頁後捲回頁籤（大螢幕一頁一個畫面時不會發生） */
+  function scrollToTabs() {
+    const tabs = $(".tabs");
+    const target = tabs.offsetParent !== null
+      ? tabs.getBoundingClientRect().top + window.scrollY
+      : $(".page").getBoundingClientRect().top + window.scrollY - $(".nav-select").offsetHeight;   // 手機：下拉選單黏在最上面
+    if (window.scrollY > target) window.scrollTo({ top: Math.max(0, target), behavior: "auto" });
+  }
+
+  function renderSites(base) {
+    const body = $("#sites-body");
+    body.textContent = "";
+    if (!base.length) { body.append(emptyState()); return; }
+
+    const buckets = new Map();
+    for (const m of base) {
+      for (const key of m.sites.length ? m.sites.map((s) => s.key) : [NO_SITE]) {
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(m);
+      }
+    }
+    const { key: sortKey, dir } = ui.siteSort;
+    const sortValue = (r) => (sortKey === "name" ? r.name : sortKey === "n" ? r.n : sortKey === "any" ? r.anyRate
+      : sortKey === "dist" ? r.multiRate : r.tagRate[sortKey]);
+    const siteRows = [...buckets.entries()]
+      .filter(([key]) => key !== NO_SITE)
+      .map(([key, list]) => summarize(key, siteName(key), list))
+      .sort((a, b) => {
+        const va = sortValue(a);
+        const vb = sortValue(b);
+        const c = typeof va === "string" ? va.localeCompare(vb, "zh-Hant") : va - vb;
+        return c * dir || b.n - a.n || a.name.localeCompare(b.name, "zh-Hant");
+      });
+    const total = summarize("all", "全體收案（不重複）", base);
+    const none = buckets.has(NO_SITE) ? summarize(NO_SITE, NO_SITE_LABEL, buckets.get(NO_SITE)) : null;
+
+    const columns = [
+      { key: "name", label: "照護據點", cls: "col-site" },
+      { key: "n", label: "收案人數" },
+      { key: "any", label: "任一異常" },
+      { key: "dist", label: "異常項數分布", title: "依 2 項以上的比例排序" },
+      ...TAGS.map((t) => ({ key: t.key, label: t.short, title: t.label })),
+    ];
+    const headRow = el("tr", null, columns.map((c) => {
+      const sorted = sortKey === c.key;
+      return el("th", {
+        scope: "col",
+        class: c.cls || null,
+        "aria-sort": sorted ? (dir > 0 ? "ascending" : "descending") : null,
+      }, [el("button", {
+        type: "button", class: "sort-btn", title: c.title || null, "data-fk": `sitesort:${c.key}`,
+        on: {
+          click: () => {
+            if (ui.siteSort.key === c.key) ui.siteSort.dir *= -1;
+            else ui.siteSort = { key: c.key, dir: c.key === "name" ? 1 : -1 };
+            render();
+          },
+        },
+      }, [c.label])]);
+    }));
+
+    // 比例格：點選＝下探到該列的據點（全體那一列＝全部據點）＋該標籤；「任一異常」＝有任一項標籤。
+    // data-label 是窄螢幕卡片版印在色塊上的標籤簡稱（表格版看表頭）
+    const heatCell = (row, key, count, rate, label, plain = false) => {
+      const button = el("button", {
+        type: "button", class: plain ? "rate-btn" : "heat", "data-bin": plain ? null : String(heatBin(rate)), "data-fk": `heat:${row.key}:${key}`,
+        "data-label": plain ? null : TAG_BY_KEY.get(key).short,
+        "aria-haspopup": "dialog",
+        "aria-label": `${row.name}，${label} ${count} 人，占 ${fmtPct(rate)}（收案 ${row.n} 人）`,
+        text: fmtPct(rate, 0),
+        on: { click: () => openDrill({ site: row.key, kind: key === "any" ? "any" : "tag", value: key }, button) },
+      });
+      bindTip(button, () => ({ value: `${count} 人／${row.n} 人`, title: `${row.name}｜${label}`, lines: [`比例 ${fmtPct(rate)}`], hint: "點選查看這些個案" }));
+      return el("td", { class: plain ? "cell-any" : "cell-tag" }, [button]);
+    };
+    // 這一頁不用據點篩選：據點名稱只是文字，不標示總覽選的據點
+    const rowEl = (row, kind) => {
+      const tr = el("tr", { class: kind === "total" ? "row-total" : null });
+      tr.append(el("th", { scope: "row", class: "col-site" }, [
+        el("span", { class: kind === "total" ? "site-total" : "site-name", text: row.name }),
+      ]));
+      tr.append(el("td", { class: "cell-n num" }, [
+        el("span", { class: "card-only", text: "收案 " }),
+        el("span", { class: "n-val", text: String(row.n) }),
+        el("span", { class: "card-only", text: " 人" }),
+        kind !== "total" && row.n < SMALL_N ? el("span", { class: "small-n", title: `收案未滿 ${SMALL_N} 人，比例僅供參考`, text: "†" }) : null,
+      ]));
+      tr.append(heatCell(row, "any", row.any, row.anyRate, "有異常標籤", true));
+      tr.append(el("td", { class: "cell-dist" }, [thinSegbar(row)]));
+      for (const t of TAGS) tr.append(heatCell(row, t.key, row.tagCounts[t.key], row.tagRate[t.key], t.label));
+      return tr;
+    };
+
+    body.append(el("div", { class: "table-scroll" }, [
+      el("table", { class: "sites" }, [
+        el("caption", { class: "sr-only", text: "各照護據點的收案人數與六大異常標籤比例" }),
+        el("thead", null, [headRow]),
+        el("tbody", null, [rowEl(total, "total"), ...siteRows.map((r) => rowEl(r, "site")), none ? rowEl(none, "none") : null]),
+      ]),
+    ]));
+    // 表格下的註記併成一行，省高度（一頁要裝得下）
+    const multiSite = base.filter((m) => m.sites.length > 1).length;
+    const notes = [];
+    if (siteRows.some((r) => r.n < SMALL_N)) notes.push(`† 收案未滿 ${SMALL_N} 人，比例容易受個別個案影響，僅供參考。`);
+    if (multiSite) notes.push(`有 ${multiSite} 位個案同時屬於多個據點，在各據點都計入，所以據點人數加總會大於全體。`);
+    if (notes.length) body.append(el("p", { class: "table-note", text: notes.join("　") }));
+  }
+
+  /* ---------- 年齡與性別分布：全體收案（對照）、有異常標籤、六個標籤各一格，每格年齡層、性別兩個圓餅圖 ---------- */
+  function renderDemo(list) {
+    const body = $("#demo-body");
+    body.textContent = "";
+    if (!list.length) { body.append(emptyState()); return; }
+    const groups = [
+      { key: "all", title: "全體收案", ref: true, kind: "all", list },
+      { key: "any", title: "有異常標籤", kind: "any", list: list.filter((m) => m.tags.length) },
+      ...TAGS.map((t) => ({ key: t.key, title: t.label, kind: "tag", value: t.key, list: list.filter((m) => m.tags.includes(t.key)) })),
+    ];
+    let unknown = false;
+    const grid = el("div", { class: "demo-grid" });
+    for (const g of groups) {
+      const n = g.list.length;
+      const headId = `demo-h-${g.key}`;
+      const cell = el("section", { class: "demo-cell", "aria-labelledby": headId }, [
+        el("div", { class: "demo-head" }, [
+          el("h3", { id: headId }, [g.title, g.ref ? el("span", { class: "demo-ref", text: "對照" }) : null]),
+          el("span", { class: "demo-n" }, [
+            el("b", { text: String(n) }), " 人",
+            n && n < SMALL_N ? el("span", { class: "small-n", title: `未滿 ${SMALL_N} 人，比例僅供參考`, text: "†" }) : null,
+          ]),
+        ]),
+      ]);
+      grid.append(cell);
+      if (!n) { cell.append(el("div", { class: "demo-empty", text: "沒有符合條件的個案" })); continue; }
+
+      // label：清單上的短名稱；name：提示框、aria-label 用的完整名稱
+      const count = (match) => g.list.filter(match).length;
+      const ageParts = AGE_BANDS.map((b) => ({ key: b.key, label: b.label, name: b.label, color: b.color, count: count((m) => matchAge(m, b.key)) }));
+      const genderParts = GENDERS.map((x) => ({ key: x.key, label: x.label, name: `${x.label}性`, color: x.color, count: count((m) => matchGender(m, x.key)) }));
+      const ageNA = count((m) => matchAge(m, UNKNOWN));
+      const genderNA = count((m) => matchGender(m, UNKNOWN));
+      if (ageNA) ageParts.push({ key: UNKNOWN, label: "未註明", name: "年齡未註明", color: "var(--na)", count: ageNA });
+      if (genderNA) genderParts.push({ key: UNKNOWN, label: "未註明", name: "性別未註明", color: "var(--na)", count: genderNA });
+      if (ageNA || genderNA) unknown = true;
+      cell.append(el("div", { class: "demo-body" }, [demoRow(g, "age", "年齡", ageParts), demoRow(g, "gender", "性別", genderParts)]));
+    }
+    body.append(grid);
+
+    const notes = ["一位個案可能有多項異常標籤，會同時算在多格裡。"];
+    if (groups.some((g) => g.list.length && g.list.length < SMALL_N)) notes.push(`† 未滿 ${SMALL_N} 人，比例容易受個別個案影響，僅供參考。`);
+    if (unknown) notes.push("「未註明」＝資料裡沒有性別或年齡。");
+    body.append(el("p", { class: "table-note", text: notes.join("　") }));
+  }
+
+  /** 一格裡的一列：圓餅圖＋清單（每一項是下探按鈕：該格的個案裡，這個年齡層或性別的人） */
+  function demoRow(g, dim, dimLabel, parts) {
+    const n = g.list.length;
+    const { wrap, donut, slices } = donutChart(parts, n, dimLabel);
+    const list = el("ul", { class: "demo-list", "aria-label": `${g.title}的${dimLabel}分布` });
+    for (const p of parts) {
+      const share = pct(p.count, n);
+      const spec = { site: state.site, kind: g.kind, value: g.value, gender: dim === "gender" ? p.key : "all", age: dim === "age" ? p.key : "all" };
+      const item = el("button", {
+        type: "button", class: "demo-item", "aria-haspopup": "dialog", "data-fk": `demo:${g.key}:${dim}:${p.key}`,
+        "aria-label": `${g.title}，${p.name}：${p.count} 人，占${g.title} ${n} 人的 ${fmtPct(share)}`,
+        on: { click: () => openDrill(spec, item) },
+      }, [
+        el("span", { class: "swatch", style: { background: p.color } }),
+        el("span", { class: "demo-label", text: p.label }),
+        el("span", { class: "demo-count", text: `${p.count} 人` }),
+        el("span", { class: "demo-pct", text: shortPct(share) }),
+      ]);
+      const info = () => ({ value: `${p.count} 人`, title: `${g.title}｜${p.name}`, lines: [`占${g.title} ${n} 人的 ${fmtPct(share)}`], hint: "點選查看這些個案" });
+      bindTip(item, info);
+      const slice = slices.get(p.key);
+      if (slice) {
+        bindTip(slice, info);
+        slice.addEventListener("click", () => item.click());
+      }
+      linkHot(donut, slice, item);
+      list.append(el("li", null, [item]));
+    }
+    return el("div", { class: "demo-row" }, [wrap, list]);
+  }
+
+  /* ---------- 個案明細：點圖表下探（照參考儀表板的「個案明細」對話框） ---------- */
+  /**
+   * spec = { site, kind, value, gender, age }
+   *   site：照護據點範圍，"all"、據點 key 或 NO_SITE。
+   *   gender、age：有給就用它（年齡與性別分布的圓餅圖：點的那個性別或年齡層，另一個給 "all"；UNKNOWN＝未註明），
+   *         沒給照上方的篩選。
+   *   kind：all（全體收案）、tag（value＝標籤 key）、any（任一異常）、count（value＝異常項數 0～3，3＝3 項以上）、
+   *         combo（value＝標籤 key 用 + 串起來：剛好這幾項，跟「常見組合」的算法相同）
+   * 下探不改頁面的篩選；對話框關掉後焦點回到點進來的那一格（back＝它的 data-fk）。
+   */
+  const drill = { spec: null, sort: { key: "count", dir: -1 }, back: null };
+
+  function drillFilter(spec) {
+    if (spec.kind === "all") return () => true;
+    if (spec.kind === "tag") return (m) => m.tags.includes(spec.value);
+    if (spec.kind === "any") return (m) => m.tags.length > 0;
+    if (spec.kind === "count") return (m) => Math.min(m.tags.length, 3) === spec.value;
+    return (m) => m.tags.join("+") === spec.value;
+  }
+  function drillHeading(spec) {
+    if (spec.kind === "all") return { title: "全體收案", sub: "所有收案個案，不論有沒有異常標籤。" };
+    if (spec.kind === "tag") {
+      const t = TAG_BY_KEY.get(spec.value);
+      return { title: t.label, sub: `平台標籤「${t.name}」。上標籤條件：${t.rule}。` };
+    }
+    if (spec.kind === "any") {
+      return { title: "有異常標籤", sub: "身上有六大異常標籤任一項的個案；「2026多重用藥」「2026社會支持問題」等其他標籤不計入。" };
+    }
+    if (spec.kind === "count" && spec.value === 0) {
+      return { title: "無異常標籤", sub: "沒有六大異常標籤的個案。標籤是複評確認後的判定，沒有標籤不等於功能正常，也可能尚未評估或正在等複評。" };
+    }
+    if (spec.kind === "count") {
+      const label = spec.value >= 3 ? "3 項以上" : `${spec.value} 項`;
+      return { title: `異常項數 ${label}`, sub: `有 ${label}六大異常標籤的個案。` };
+    }
+    const keys = spec.value.split("+");
+    return {
+      title: keys.map((k) => TAG_BY_KEY.get(k).label).join("＋"),
+      sub: `剛好有這 ${keys.length} 項異常標籤、沒有其他異常標籤的個案（同「最常見的多重異常組合」的算法）。`,
+    };
+  }
+
+  function openDrill(spec, trigger) {
+    drill.spec = spec;
+    drill.sort = { key: "count", dir: -1 };   // 每次打開都從異常項數多的排起
+    drill.back = trigger ? trigger.dataset.fk : null;
+    hideTip();
+    renderDrill();
+    const dialog = $("#drill");
+    if (!dialog.open) dialog.showModal();
+    $("#drill-body").scrollTop = 0;
+  }
+
+  function renderDrill() {
+    const spec = drill.spec;
+    const focusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fk : null;
+    const gender = spec.gender ?? state.gender;
+    const age = spec.age ?? state.age;
+    const scope = data.members.filter((m) => matchGender(m, gender) && matchAge(m, age) && inSite(m, spec.site));
+    const heading = drillHeading(spec);
+    $("#drill-title").textContent = `${heading.title}｜個案明細`;
+    $("#drill-sub").textContent = heading.sub;
+
+    const chips = $("#drill-chips");
+    chips.textContent = "";
+    const conditions = [
+      ["照護據點", siteName(spec.site)],
+      ["性別", genderLabel(gender)],
+      ["年齡層", ageLabel(age)],
+    ];
+    for (const [name, value] of conditions) chips.append(el("span", { class: "drill-chip" }, [`${name} `, el("b", { text: value })]));
+
+    const siteText = (m) => (m.sites.length ? m.sites.map((s) => s.name).join("、") : NO_SITE_LABEL);
+    const genderText = (g) => (g === "M" ? "男" : g === "F" ? "女" : "—");
+    const genderOrder = (g) => { const i = GENDERS.findIndex((x) => x.key === g); return i < 0 ? GENDERS.length : i; };
+    const compare = {
+      gender: (a, b) => genderOrder(a.gender) - genderOrder(b.gender),
+      age: (a, b) => (a.age ?? -1) - (b.age ?? -1),
+      site: (a, b) => siteText(a).localeCompare(siteText(b), "zh-Hant"),
+      count: (a, b) => a.tags.length - b.tags.length,
+    }[drill.sort.key];
+    // 同分時：項數多的在前，再依照護據點、年齡（大到小）。資料去識別化，沒有姓名
+    const list = scope.filter(drillFilter(spec)).sort((a, b) => compare(a, b) * drill.sort.dir
+      || b.tags.length - a.tags.length || siteText(a).localeCompare(siteText(b), "zh-Hant") || (b.age ?? -1) - (a.age ?? -1));
+
+    const count = $("#drill-count");
+    count.textContent = "";
+    count.append("共 ", el("b", { text: String(list.length) }),
+      spec.kind === "all" ? " 人" : ` 人（收案 ${scope.length} 人的 ${fmtPct(pct(list.length, scope.length))}）`);
+
+    const body = $("#drill-body");
+    body.textContent = "";
+    if (!list.length) { body.append(emptyState()); return; }
+    const sortHead = (key, label, cls) => {
+      const sorted = drill.sort.key === key;
+      return el("th", { scope: "col", class: cls || null, "aria-sort": sorted ? (drill.sort.dir > 0 ? "ascending" : "descending") : null }, [
+        el("button", {
+          type: "button", class: "sort-btn", "data-fk": `drillsort:${key}`,
+          on: {
+            click: () => {
+              if (drill.sort.key === key) drill.sort.dir *= -1;
+              else drill.sort = { key, dir: key === "count" || key === "age" ? -1 : 1 };
+              renderDrill();
+            },
+          },
+        }, [label]),
+      ]);
+    };
+    const hit = spec.kind === "tag" ? spec.value : null;   // 點進來的標籤在每一列加粗
+    body.append(el("table", { class: "cases" }, [
+      el("caption", { class: "sr-only", text: `${heading.title}的個案` }),
+      el("thead", null, [el("tr", null, [
+        sortHead("gender", "性別"),
+        sortHead("age", "年齡"),
+        sortHead("site", "照護據點"),
+        el("th", { scope: "col", class: "plain", text: "異常標籤" }),
+        sortHead("count", "項數", "c-count"),
+      ])]),
+      el("tbody", null, list.map((m) => el("tr", null, [
+        el("td", { class: "c-gender", "data-label": "性別", text: genderText(m.gender) }),
+        el("td", { class: "c-age num", "data-label": "年齡", text: m.age == null ? "—" : `${m.age} 歲` }),
+        el("td", { class: "c-site", "data-label": "照護據點" }, [m.sites.length ? siteText(m) : el("span", { class: "muted", text: NO_SITE_LABEL })]),
+        el("td", { class: "c-tags", "data-label": "異常標籤" }, m.tags.length
+          ? m.tags.map((k) => el("span", { class: `tag-chip${k === hit ? " is-hit" : ""}`, text: TAG_BY_KEY.get(k).label }))
+          : [el("span", { class: "muted", text: "無" })]),
+        el("td", { class: "c-count num", "data-label": "項數", text: String(m.tags.length) }),
+      ]))),
+    ]));
+    if (focusKey) {   // 排序後焦點留在剛按的表頭
+      const target = $("#drill").querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
+      if (target) target.focus({ preventScroll: true });
+    }
+  }
+
+  function renderDefinitions() {
+    const body = $("#def-body");
+    for (const t of TAGS) {
+      body.append(el("tr", null, [
+        el("th", { scope: "row", text: t.label }),
+        el("td", null, [el("code", { text: t.name })]),
+        el("td", { text: t.rule }),
+      ]));
+    }
+  }
+
+  /* =================================================================
+   * 8. 資料載入與事件
+   * ================================================================= */
+  /** 讀 data/data.json（格式見第 2 節）。直接開檔（file://）時瀏覽器不讓網頁讀別的檔，會丟錯 */
+  async function loadData() {
+    const res = await fetch(DATA_URL, { cache: "no-cache" });   // 每次都跟伺服器確認有沒有新版
+    if (!res.ok) throw new Error(`伺服器回應 ${res.status}`);
+    const json = await res.json();
+    const raw = extractMembers(json);
+    if (!raw.length) throw new Error("檔案裡找不到成員清單（dataList）");
+    warnExtraFields(raw);
+    const wrapper = json && typeof json === "object" && !Array.isArray(json) ? json : {};
+    const given = parseDate(wrapper.asOf);
+    const now = new Date();
+    const asOf = given || new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return { asOf, asOfKnown: Boolean(given), fictional: wrapper.fictional === true, members: normalize(raw, asOf) };
+  }
+
+  /** 讀不到資料：頁籤與內容區換成說明 */
+  function showLoadError(err) {
+    $(".tabs").hidden = true;
+    $(".nav-select").hidden = true;
+    $(".page").replaceChildren(el("section", { class: "load-error", role: "alert" }, [
+      el("h2", { text: "讀不到資料檔 data/data.json" }),
+      location.protocol === "file:"
+        ? el("p", null, ["直接開檔（file://）時，瀏覽器不讓網頁讀資料檔。請用網頁伺服器開啟：在這個資料夾執行 ",
+          el("code", { text: "python -m http.server" }), "，再開 ", el("code", { text: "http://localhost:8000/V1/" }), "。"])
+        : el("p", { text: `原因：${err.message}。請確認 data/data.json 存在，而且是正確的 JSON。` }),
+    ]));
+  }
+
+  function setData(next) {
+    data = next;
+    data.sites = new Map();
+    for (const m of data.members) for (const s of m.sites) if (!data.sites.has(s.key)) data.sites.set(s.key, s.name);
+    state = freshState();
+    $("#as-of").textContent = data.asOfKnown ? showDate(data.asOf) : "未註明";
+    const pill = $("#data-pill");
+    pill.textContent = data.fictional ? "原型・虛構資料" : "去識別化資料";
+    pill.className = `pill ${data.fictional ? "pill-sample" : "pill-deid"}`;
+    pill.hidden = false;
+    $("#data-footer").textContent = data.fictional
+      ? "原型展示用：畫面上的個案、照護據點與數字皆為虛構，與真實個案無關。"
+      : "資料已去識別化，不含姓名。";
+    buildSiteOptions();
+    render();
+  }
+
+  function bindEvents() {
+    // 頁籤：點選切頁；鍵盤左右鍵、Home、End 在頁籤間移動（WAI-ARIA tabs）
+    const tabList = $(".tabs");
+    tabList.addEventListener("click", (e) => {
+      const tab = e.target.closest(".tab");
+      if (tab) showTab(tab.dataset.tab);
+    });
+    tabList.addEventListener("keydown", (e) => {
+      const i = TAB_KEYS.indexOf(ui.tab);
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TAB_KEYS.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      showTab(TAB_KEYS[(next + TAB_KEYS.length) % TAB_KEYS.length], { focusTab: true });
+    });
+    // 手機的頁面下拉選單：選項照頁籤產生
+    const navSelect = $("#nav-select");
+    for (const tab of tabList.querySelectorAll(".tab")) navSelect.append(new Option(tab.textContent, tab.dataset.tab));
+    navSelect.addEventListener("change", () => showTab(navSelect.value));
+    addEventListener("hashchange", () => {
+      const key = location.hash.slice(1);
+      if (TAB_KEYS.includes(key) && key !== ui.tab) showTab(key);
+    });
+
+    $("#filters").addEventListener("submit", (e) => e.preventDefault());
+    const onFilter = (field) => (e) => { state[field] = e.target.value; render(); };
+    $("#f-site").addEventListener("change", onFilter("site"));
+    $("#f-gender").addEventListener("change", onFilter("gender"));
+    $("#f-age").addEventListener("change", onFilter("age"));
+    // 重設只動這一頁看得到的篩選：例如在照護據點分析按，總覽選的據點留著
+    $("#f-reset").addEventListener("click", () => {
+      const fresh = freshState();
+      for (const name of TAB_FILTERS[ui.tab]) state[name] = fresh[name];
+      render();
+    });
+
+    // 個案明細對話框：×、Esc（瀏覽器內建）、點對話框外面都會關。按下和放開都在外面才算，從表格裡拖曳選字出去不會關
+    const dialog = $("#drill");
+    $("#drill-close").addEventListener("click", () => dialog.close());
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (e) => { pressedOutside = e.target === dialog; });
+    dialog.addEventListener("click", (e) => { if (e.target === dialog && pressedOutside) dialog.close(); });
+    dialog.addEventListener("close", () => {
+      // 焦點回到點進來的那一格（Safari 點按鈕不會給焦點，瀏覽器自己還原不到）
+      const back = drill.back && document.querySelector(`[data-fk="${CSS.escape(drill.back)}"]`);
+      if (back) back.focus({ preventScroll: true });
+    });
+
+    for (const group of document.querySelectorAll(".seg-toggle")) {
+      const view = group.dataset.view;
+      const sync = () => group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === ui.view[view])));
+      group.addEventListener("click", (e) => {
+        const button = e.target.closest("button");
+        if (!button) return;
+        ui.view[view] = button.dataset.mode;
+        sync();
+        render();
+      });
+      sync();
+    }
+
+    let resizeTimer = 0;
+    addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fitSegLabels, 120); });
+    addEventListener("scroll", hideTip, { passive: true, capture: true });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
+  }
+
+  async function init() {
+    const gender = $("#f-gender");
+    gender.append(new Option("全部", "all"), ...GENDERS.map((g) => new Option(g.label, g.key)));
+    const age = $("#f-age");
+    age.append(new Option("全部", "all"), ...AGE_BANDS.map((b) => new Option(b.label, b.key)));
+    renderDefinitions();
+    renderSitesLegend();
+    let loaded;
+    try {
+      loaded = await loadData();
+    } catch (err) {
+      console.error(err);
+      showLoadError(err);
+      return;
+    }
+    bindEvents();
+    setData(loaded);
+    showTab(location.hash.slice(1) || "overview");   // 網址帶 #sites、#notes 就直接開那一頁（舊的 #cases 會開總覽）
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
